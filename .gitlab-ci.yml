@@ -1,4 +1,4 @@
 include:
-  - project: 'backend/ci'
-    file: 'templates/backend-ci.yml'
+  - project: 'cpp/ci'
+    file: 'templates/cpp-ci.yml'
     ref: '2025'
