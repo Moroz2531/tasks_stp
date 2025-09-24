@@ -27,11 +27,11 @@ int main(int argc, char* argv[]) {
   char buf[16];
   size_t offset = 0, bytes_read = 0;
 
-  std::string data;
-  std::cin >> data;
-  std::cout << data << '\n';
-
-  while ((bytes_read = in.readsome(buf, 16)) > 0) {
+  while (!in.eof()) {
+    in.read(buf, 16);
+    bytes_read = in.gcount();
+    if (bytes_read == 0)
+      break;
     std::string offset_str = std::format("{:08x}", offset);
 
     std::string hex_part;
