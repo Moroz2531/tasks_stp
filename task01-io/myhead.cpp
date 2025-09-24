@@ -1,6 +1,7 @@
 #include <format>
 #include <fstream>
 #include <iostream>
+#include <string>
 
 #include <unistd.h>
 
@@ -79,5 +80,4 @@ int main(int argc, char* argv[]) {
     for (int i = 0; i < arg.line && std::getline(in, str); i++)
       std::cout << str << '\n';
   }
-  return 0;
 }
