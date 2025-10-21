@@ -6,10 +6,7 @@
 #include <unordered_map>
 #include <vector>
 
-struct Words {
-  std::string key;
-  unsigned int value;
-};
+using Dictionary = std::unordered_map<std::string, unsigned int>;
 
 int main(int argc, char* argv[]) {
   if (argc != 2) {
@@ -24,9 +21,8 @@ int main(int argc, char* argv[]) {
     return -1;
   }
 
-  std::unordered_map<std::string, unsigned int> dict;
+  Dictionary dict;
   std::string key;
-
   // dict.reserve(318474);
 
   std::chrono::microseconds durationMap(0);
@@ -40,22 +36,22 @@ int main(int argc, char* argv[]) {
     durationMap += std::chrono::duration_cast<std::chrono::microseconds>(
         (finish1 - start1));
   }
-
-  std::vector<Words> orderDict;
-  orderDict.reserve(dict.size());
+  std::vector<Dictionary::const_iterator> iterations;
+  iterations.reserve(dict.size());
 
   const auto start2 = std::chrono::steady_clock::now();
 
-  std::transform(
-      dict.cbegin(), dict.cend(), std::back_inserter(orderDict),
-      [](const auto& pair) { return Words{pair.first, pair.second}; });
+  for (auto it = dict.cbegin(); it != dict.cend(); it++)
+    iterations.push_back(it);
 
-  std::sort(orderDict.begin(), orderDict.end(),
-            [](const auto& a, const auto& b) {
-              if (a.value != b.value)
-                return a.value > b.value;
-              return a.key < b.key;
-            });
+  std::partial_sort(
+      iterations.begin(),
+      iterations.begin() + std::min(10, static_cast<int>(iterations.size())),
+      iterations.end(), [](const auto& a, const auto& b) {
+        if (a->second != b->second)
+          return a->second > b->second;
+        return a->first < b->first;
+      });
 
   const auto finish2 = std::chrono::steady_clock::now();
   const auto durationSort =
@@ -63,13 +59,13 @@ int main(int argc, char* argv[]) {
 
   int maxDigit;
 
-  if (orderDict.size())
-    maxDigit = std::to_string(orderDict[0].value).length();
+  if (iterations.size())
+    maxDigit = std::to_string(iterations[0]->second).length();
 
   int i{0};
 
-  for (const auto& it : orderDict) {
-    std::cout << std::setw(maxDigit) << it.value << ' ' << it.key << '\n';
+  for (const auto& it : iterations) {
+    std::cout << std::setw(maxDigit) << it->second << ' ' << it->first << '\n';
     if (++i >= 10)
       break;
   }
