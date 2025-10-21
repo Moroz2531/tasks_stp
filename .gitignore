@@ -1,3 +1,5 @@
 .vscode
 task01-io/myhead
 task01-io/myhexdump
+task03-associative-containers/*.txt
+task03-associative-containers/dictionary_sort
