@@ -23,7 +23,6 @@ int main(int argc, char* argv[]) {
 
   Dictionary dict;
   std::string key;
-  // dict.reserve(318474);
 
   std::chrono::microseconds durationMap(0);
 
@@ -59,7 +58,7 @@ int main(int argc, char* argv[]) {
 
   int maxDigit;
 
-  if (iterations.size())
+  if (!iterations.empty())
     maxDigit = std::to_string(iterations[0]->second).length();
 
   int i{0};

@@ -50,7 +50,7 @@ int main(int argc, char* argv[]) {
     std::getline(std::cin, key);
     if (key == ":q")
       break;
-    for (int i = 0; i < (int)key.size() - 2; i++) {
+    for (int i = 0; i < static_cast<int>(key.size()) - 2; i++) {
       const auto it = indx.find(key.substr(i, 3));
       if (it != indx.end()) {
         for (const auto i : it->second)

@@ -59,7 +59,7 @@ int main(int argc, char* argv[]) {
 
   int maxDigit;
 
-  if (iterations.size())
+  if (!iterations.empty())
     maxDigit = std::to_string(iterations[0]->second).length();
 
   int i{0};
