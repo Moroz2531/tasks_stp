@@ -1,4 +1,48 @@
-include:
-  - project: 'cpp/ci'
-    file: 'templates/cpp-ci.yml'
-    ref: '2025'
+stages:
+  - build
+
+variables:
+  # Используем docker-in-docker сервис
+  DOCKER_HOST: tcp://docker:2375
+  DOCKER_TLS_CERTDIR: ""
+  # Используем buildx для multi-arch сборки
+  DOCKER_BUILDKIT: 1
+
+.build-template: &build-template
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  before_script:
+    - docker version
+    - docker buildx version
+    # Создаем и используем buildx builder
+    - docker buildx create --name mybuilder --use
+    - docker buildx inspect --bootstrap
+  script:
+    # Определяем тег образа
+    - |
+      if [ -n "$CI_COMMIT_TAG" ]; then
+        IMAGE_TAG=$CI_COMMIT_TAG
+      else
+        IMAGE_TAG=${CI_COMMIT_SHORT_SHA}
+      fi
+    - echo "Building image with tag: $IMAGE_TAG"
+    # Логинимся в GitLab Registry
+    - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY --username $CI_REGISTRY_USER --password-stdin
+    # Собираем multi-arch образ
+    - |
+      docker buildx build \
+        --platform linux/amd64,linux/arm64 \
+        -t $CI_REGISTRY_IMAGE:$IMAGE_TAG \
+        --push \
+        .
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: always
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: always
+
+build-multi-arch:
+  <<: *build-template
+

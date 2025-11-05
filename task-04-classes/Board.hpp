@@ -1,5 +1,4 @@
-#ifndef _BOARD_HPP_
-#define _BOARD_HPP_
+#pragma once
 
 #include <cstdlib>
 #include <iostream>
@@ -9,15 +8,12 @@ struct Coord {
   int row, col;
 };
 
-class Cell {
-  friend class Board;
-
+struct Cell {
   bool is_opened_;
   bool has_flag_;
   bool has_mine_;
   size_t mines_count_;
 
- public:
   Cell();
 };
 
@@ -36,5 +32,3 @@ class Board {
  private:
   size_t transformCoord(int row, int col) const;
 };
-
-#endif
