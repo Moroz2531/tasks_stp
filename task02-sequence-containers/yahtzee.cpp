@@ -8,7 +8,7 @@ using yahtzeRes = std::array<short, 13>;
 
 yahtzeRes getResult(std::vector<short>& vect) {
   yahtzeRes res{0};
-  std::array<u_int8_t, 6> counter{0};
+  std::array<short, 6> counter{0};
   short prev{-1}, l{1}, max_l{1};
   bool flagsFullHouse[2]{false};
 
@@ -26,7 +26,7 @@ yahtzeRes getResult(std::vector<short>& vect) {
   }
   if (l > max_l)
     max_l = l;
-  for (const auto& i : counter) {
+  for (auto i : counter) {
     if (i == 2)
       flagsFullHouse[0] = true;
     if (i >= 3) {
