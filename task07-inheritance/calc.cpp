@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cmath>
+#include <format>
 #include <iostream>
 #include <memory>
 #include <numeric>
@@ -8,6 +9,7 @@
 class Expression {
  public:
   virtual double eval() const = 0;
+  virtual ~Expression() = default;
 };
 
 class Number : public Expression {
@@ -15,12 +17,14 @@ class Number : public Expression {
 
  public:
   Number(double num) : num{num} {};
-  double eval() const final { return num; }
+  double eval() const override final { return num; }
 };
 
 class Invalid : public Expression {
  public:
-  double eval() const final { return std::numeric_limits<double>::quiet_NaN(); }
+  double eval() const override final {
+    return std::numeric_limits<double>::quiet_NaN();
+  }
 };
 
 class Operation : public Expression {
@@ -33,7 +37,7 @@ class Operation : public Expression {
 
 class Add : public Operation {
  public:
-  double eval() const final {
+  double eval() const override final {
     if (!ops.empty())
       return std::accumulate(ops.cbegin() + 1, ops.cend(), ops[0]->eval(),
                              [](auto acc, auto e) { return acc + e->eval(); });
@@ -43,7 +47,7 @@ class Add : public Operation {
 
 class Sub : public Operation {
  public:
-  double eval() const final {
+  double eval() const override final {
     if (!ops.empty())
       return std::accumulate(ops.cbegin() + 1, ops.cend(), ops[0]->eval(),
                              [](auto acc, auto e) { return acc - e->eval(); });
@@ -53,7 +57,7 @@ class Sub : public Operation {
 
 class Mul : public Operation {
  public:
-  double eval() const final {
+  double eval() const override final {
     if (!ops.empty())
       return std::accumulate(ops.cbegin() + 1, ops.cend(), ops[0]->eval(),
                              [](auto acc, auto e) { return acc * e->eval(); });
@@ -63,7 +67,7 @@ class Mul : public Operation {
 
 class Div : public Operation {
  public:
-  double eval() const final {
+  double eval() const override final {
     if (!ops.empty())
       return std::accumulate(ops.cbegin() + 1, ops.cend(), ops[0]->eval(),
                              [](auto acc, auto e) { return acc / e->eval(); });
@@ -120,6 +124,6 @@ std::shared_ptr<Expression> parse(std::istream& in) {
 int main() {
   auto es = parse(std::cin);
 
-  std::cout << es->eval() << '\n';
+  std::cout << std::format("{:4d}\n", es->eval());
   return 0;
 }
