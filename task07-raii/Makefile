@@ -7,7 +7,7 @@ LIBS = -lgtest -lgmock
 SRC = $(wildcard *.cpp)
 OBJ = $(patsubst %.cpp, %.o, $(SRC))
 
-all : $(TARGET)
+all : $(TARGET) run
 
 $(TARGET) : $(OBJ)
 	$(CPP) $(CPPFLAGS) $^ -o $@ $(LIBS)
@@ -15,7 +15,10 @@ $(TARGET) : $(OBJ)
 %.o : %.c
 	$(CPP) $(CPPFLAGS) -c $^ -o $@ $(LIBS)
 
+run :
+	./$(TARGET)
+
 clean:
 	rm -rf *.o $(TARGET)
 
-.PHONY: all clean
+.PHONY: all clean run
