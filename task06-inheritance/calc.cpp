@@ -124,6 +124,6 @@ std::shared_ptr<Expression> parse(std::istream& in) {
 int main() {
   auto es = parse(std::cin);
 
-  std::cout << std::format("{:4}\n", es->eval());
+  std::cout << std::format("{:.4f}\n", es->eval());
   return 0;
 }
