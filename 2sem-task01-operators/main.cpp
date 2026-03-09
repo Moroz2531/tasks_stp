@@ -46,6 +46,8 @@ class TimeSpan {
   auto operator<=>(const TimeSpan<T>& rhs) const {
     return seconds_ <=> rhs.seconds_;
   }
+
+  operator T() const { return seconds_; };
 };
 
 enum timeOpt {
@@ -94,6 +96,7 @@ class Time {
   auto operator<=>(const Time<T>& rhs) const {
     return seconds_ <=> rhs.seconds_;
   }
+
   operator T() const { return seconds_; };
 };
 
