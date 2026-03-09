@@ -11,9 +11,10 @@ concept LargeIntegral = std::integral<T> && (sizeof(T) >= 2);
 
 template <LargeIntegral T>
 class TimeSpan {
-  T seconds_;
+  T seconds_{0};
 
  public:
+  TimeSpan() = default;
   explicit TimeSpan(T s) : seconds_{s} {}
   TimeSpan(const TimeSpan<T>& other) : seconds_{other.seconds_} {}
   ~TimeSpan() = default;
@@ -37,15 +38,16 @@ class TimeSpan {
   }
 
   TimeSpan<T> operator+(const TimeSpan<T>& rhs) const {
-    return seconds_ + rhs.seconds_;
+    return static_cast<TimeSpan<T>>(seconds_ + rhs.seconds_);
   }
 
   TimeSpan<T> operator-(const TimeSpan<T>& rhs) const {
-    return seconds_ - rhs.seconds_;
+    return static_cast<TimeSpan<T>>(seconds_ - rhs.seconds_);
   }
 
-  auto operator<=>(const TimeSpan<T>& rhs) const {
-    return seconds_ <=> rhs.seconds_;
+  template <LargeIntegral U>
+  auto operator<=>(const TimeSpan<U>& rhs) const {
+    return seconds_ <=> rhs;
   }
 
   operator T() const { return seconds_; };
@@ -59,9 +61,10 @@ enum timeOpt {
 
 template <LargeIntegral T>
 class Time {
-  T seconds_;
+  T seconds_{0};
 
  public:
+  Time() = default;
   explicit Time(T s) : seconds_{s} {}
   Time(T d, T h, T m, T s)
       : seconds_{DAY_IN_SEC * d + HOUR_IN_SEC * h + MIN_IN_SEC * m + s} {};
@@ -101,15 +104,16 @@ class Time {
   }
 
   TimeSpan<T> operator+(const Time<T>& rhs) const {
-    return seconds_ + rhs.seconds_;
+    return static_cast<TimeSpan<T>>(seconds_ + rhs.seconds_);
   }
 
   TimeSpan<T> operator-(const Time<T>& rhs) const {
-    return seconds_ - rhs.seconds_;
+    return static_cast<TimeSpan<T>>(seconds_ - rhs.seconds_);
   }
 
-  auto operator<=>(const Time<T>& rhs) const {
-    return seconds_ <=> rhs.seconds_;
+  template <typename U>
+  auto operator<=>(const Time<U>& rhs) const {
+    return seconds_ <=> rhs;
   }
 
   operator T() const { return seconds_; };
