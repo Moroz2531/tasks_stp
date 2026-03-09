@@ -85,6 +85,20 @@ class Time {
     return *this;
   }
 
+  template <LargeIntegral U>
+  Time<T> operator+(const TimeSpan<U>& rhs) const {
+    Time<T> temp{*this};
+    temp += rhs;
+    return temp;
+  }
+
+  template <LargeIntegral U>
+  Time<T> operator-(const TimeSpan<U>& rhs) const {
+    Time<T> temp{*this};
+    temp -= rhs;
+    return temp;
+  }
+
   TimeSpan<T> operator+(const Time<T>& rhs) const {
     return seconds_ + rhs.seconds_;
   }
