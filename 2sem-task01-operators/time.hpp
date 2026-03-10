@@ -111,7 +111,7 @@ class Time {
     return static_cast<TimeSpan<T>>(seconds_ - rhs.seconds_);
   }
 
-  template <typename U>
+  template <LargeIntegral U>
   auto operator<=>(const Time<U>& rhs) const {
     return seconds_ <=> rhs;
   }
@@ -138,10 +138,12 @@ std::ostream& operator<<(std::ostream& os, const TimeSpan<T>& t) {
 
 namespace literals {
 
-TimeSpan<unsigned long long> operator"" _d(unsigned long long d);
-TimeSpan<unsigned long long> operator"" _h(unsigned long long h);
-TimeSpan<unsigned long long> operator"" _m(unsigned long long m);
-TimeSpan<unsigned long long> operator"" _s(unsigned long long s);
+using ull = unsigned long long;
+
+TimeSpan<ull> operator"" _d(ull d);
+TimeSpan<ull> operator"" _h(ull h);
+TimeSpan<ull> operator"" _m(ull m);
+TimeSpan<ull> operator"" _s(ull s);
 
 }  // namespace literals
 
