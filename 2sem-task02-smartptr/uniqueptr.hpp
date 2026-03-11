@@ -1,19 +1,28 @@
 #pragma once
 
+#include <utility>
+
 template <typename T>
 class UniquePtr {
-  T* ptr_;
+  T* ptr_{nullptr};
 
  public:
-  UniquePtr() : ptr_{nullptr} {}
+  UniquePtr() = default;
   UniquePtr(T* p) : ptr_{p} {}
-  UniquePtr(std::nullptr_t) : ptr_{nullptr} {}
+  UniquePtr(std::nullptr_t) : UniquePtr() {}
   UniquePtr(const UniquePtr& rhs) = delete;
-  UniquePtr(UniquePtr&& rhs) noexcept = default;
+  UniquePtr(UniquePtr&& rhs) noexcept
+      : ptr_{std::exchange(rhs.ptr_, nullptr)} {}
   ~UniquePtr() { reset(); }
 
   UniquePtr& operator=(const UniquePtr& rhs) = delete;
-  UniquePtr& operator=(UniquePtr&& rhs) noexcept = default;
+  UniquePtr& operator=(UniquePtr&& rhs) noexcept {
+    if (this != &rhs) {
+      UniquePtr ptr{std::move(rhs)};
+      std::swap(ptr_, ptr.ptr_);
+    }
+    return *this;
+  }
   UniquePtr& operator=(std::nullptr_t) noexcept {
     reset();
     return *this;
