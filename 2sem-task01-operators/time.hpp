@@ -1,0 +1,150 @@
+#pragma once
+
+#include <concepts>
+#include <format>
+#include <iostream>
+
+namespace myTime {
+
+template <typename T>
+concept LargeIntegral = std::integral<T> && (sizeof(T) >= 2);
+
+template <LargeIntegral T>
+class TimeSpan {
+  T seconds_{0};
+
+ public:
+  TimeSpan() = default;
+  explicit TimeSpan(T s) : seconds_{s} {}
+  TimeSpan(const TimeSpan<T>& other) : seconds_{other.seconds_} {}
+  ~TimeSpan() = default;
+
+  TimeSpan<T>& operator=(const TimeSpan<T>& rhs) {
+    if (this != &rhs)
+      seconds_ = rhs.seconds_;
+    return *this;
+  }
+
+  TimeSpan<T>& operator+=(const TimeSpan<T>& rhs) {
+    if (this != &rhs)
+      seconds_ += rhs.seconds_;
+    return *this;
+  }
+
+  TimeSpan<T>& operator-=(const TimeSpan<T>& rhs) {
+    if (this != &rhs)
+      seconds_ -= rhs.seconds_;
+    return *this;
+  }
+
+  TimeSpan<T> operator+(const TimeSpan<T>& rhs) const {
+    return static_cast<TimeSpan<T>>(seconds_ + rhs.seconds_);
+  }
+
+  TimeSpan<T> operator-(const TimeSpan<T>& rhs) const {
+    return static_cast<TimeSpan<T>>(seconds_ - rhs.seconds_);
+  }
+
+  template <LargeIntegral U>
+  auto operator<=>(const TimeSpan<U>& rhs) const {
+    return seconds_ <=> rhs;
+  }
+
+  operator T() const { return seconds_; };
+};
+
+enum timeOpt {
+  MIN_IN_SEC = 60,
+  HOUR_IN_SEC = 3600,
+  DAY_IN_SEC = 86400,
+};
+
+template <LargeIntegral T>
+class Time {
+  T seconds_{0};
+
+ public:
+  Time() = default;
+  explicit Time(T s) : seconds_{s} {}
+  Time(T d, T h, T m, T s)
+      : seconds_{DAY_IN_SEC * d + HOUR_IN_SEC * h + MIN_IN_SEC * m + s} {};
+  Time(const Time<T>& other) : seconds_{other.seconds_} {}
+  ~Time() = default;
+
+  Time<T>& operator=(const Time<T>& rhs) {
+    if (this != &rhs)
+      seconds_ = rhs.seconds_;
+    return *this;
+  }
+
+  template <LargeIntegral U>
+  Time<T>& operator+=(const TimeSpan<U>& rhs) {
+    seconds_ += rhs;
+    return *this;
+  }
+
+  template <LargeIntegral U>
+  Time<T>& operator-=(const TimeSpan<U>& rhs) {
+    seconds_ -= rhs;
+    return *this;
+  }
+
+  template <LargeIntegral U>
+  Time<T> operator+(const TimeSpan<U>& rhs) const {
+    Time<T> temp{*this};
+    temp += rhs;
+    return temp;
+  }
+
+  template <LargeIntegral U>
+  Time<T> operator-(const TimeSpan<U>& rhs) const {
+    Time<T> temp{*this};
+    temp -= rhs;
+    return temp;
+  }
+
+  TimeSpan<T> operator+(const Time<T>& rhs) const {
+    return static_cast<TimeSpan<T>>(seconds_ + rhs.seconds_);
+  }
+
+  TimeSpan<T> operator-(const Time<T>& rhs) const {
+    return static_cast<TimeSpan<T>>(seconds_ - rhs.seconds_);
+  }
+
+  template <LargeIntegral U>
+  auto operator<=>(const Time<U>& rhs) const {
+    return seconds_ <=> rhs;
+  }
+
+  operator T() const { return seconds_; };
+};
+
+template <LargeIntegral T>
+std::ostream& operator<<(std::ostream& os, const Time<T>& t) {
+  T d = t / DAY_IN_SEC;
+  T h = (t % DAY_IN_SEC) / HOUR_IN_SEC;
+  T m = ((t % DAY_IN_SEC) % HOUR_IN_SEC) / MIN_IN_SEC;
+  T s = ((t % DAY_IN_SEC) % HOUR_IN_SEC) % MIN_IN_SEC;
+
+  os << std::format("{:02}d {:02}h {:02}m {:02}s", d, h, m, s);
+  return os;
+}
+
+template <LargeIntegral T>
+std::ostream& operator<<(std::ostream& os, const TimeSpan<T>& t) {
+  os << static_cast<Time<T>>(t);
+  return os;
+}
+
+namespace literals {
+
+using ull = unsigned long long;
+
+TimeSpan<ull> operator"" _d(ull d);
+TimeSpan<ull> operator"" _h(ull h);
+TimeSpan<ull> operator"" _m(ull m);
+TimeSpan<ull> operator"" _s(ull s);
+
+}  // namespace literals
+
+}  // namespace myTime
