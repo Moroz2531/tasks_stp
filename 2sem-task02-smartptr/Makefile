@@ -1,7 +1,7 @@
 TARGET = smartptr
 
 CPP = g++
-CPPFLAGS = -Wall -Werror -Wextra -std=c++20
+CPPFLAGS = -Wall -Werror -Wextra -std=c++20 -g
 LIBS = -lgtest -lgmock
 
 SRC = $(wildcard *.cpp)
