@@ -1,5 +1,6 @@
 
-#include <stddef.h>
+#include <cstddef>
+#include <iterator>
 #include <utility>
 
 template <typename T>
@@ -7,8 +8,6 @@ struct Node {
   Node* next_{nullptr};
   Node* prev_{nullptr};
   T value_{};
-
-  Node(const T& other) : next_{nullptr}, prev_{nullptr}, value_{other.value_} {}
 };
 
 template <typename T>
@@ -16,24 +15,41 @@ class It {
   Node<T>* n_;
 
  public:
+  using iterator_category = std::bidirectional_iterator_tag;
+  using value_type = T;
+  using difference_type = ptrdiff_t;
+  using pointer = T*;
+  using reference = T&;
+
   explicit It(Node<T>* n = nullptr) : n_{n} {}
 
-  T& operator*() const { return n_->value; }
+  reference operator*() const { return n_->value_; }
+  pointer operator->() const { return &(n_->value_); }
 
   It& operator++() {
-    n_ = n_->next;
+    n_ = n_->next_;
     return *this;
   }
 
   It& operator--() {
-    n_ = n_->prev;
+    n_ = n_->prev_;
     return *this;
+  }
+
+  It operator++(int) {
+    It tmp{*this};
+    ++(*this);
+    return tmp;
+  }
+
+  It operator--(int) {
+    It tmp{*this};
+    --(*this);
+    return tmp;
   }
 
   bool operator!=(const It& it) const { return n_ != it.n_; }
   bool operator==(const It& it) const { return n_ == it.n_; }
-
-  operator T(){return n_->value_};
 };
 
 template <typename T>
@@ -41,41 +57,62 @@ class ConstIt {};
 
 template <typename T>
 class LinkedList {
+  size_t size_{};
   Node<T>*front_{nullptr}, *back_{nullptr};
-  size_t size_{0};
 
  public:
   LinkedList() = default;
-  LinkedList(It begin, It end) {
-    Node<T>* tmp = front_;
+  LinkedList(It<T> begin, It<T> end) : LinkedList() {
+    LinkedList<T>* tmp{front_};
     for (; begin != end; begin++) {
-      if (tmp == nullptr) {
-        tmp = new<Node<T>*>(begin);
+      if (front_ == nullptr) {
+        tmp = new Node<T>(begin);
+        tmp->next_ = back_;
       } else {
-        while (tmp->next_ != nullptr)
-          tmp = tmp->next_;
-        tmp->next_ = new<Node<T>*>(begin);
+        tmp = tmp->next;
+        tmp = new Node<T>(begin);
       }
-      back_->prev_ = tmp;
+      back_ = tmp;
     }
   }
 
-  LinkedList(const LinkedList& other) {}
+  LinkedList(const LinkedList& other)
+      : LinkedList(other.begin(), other.end()) {}
 
-  LinkedList(LinkedList&& other) noexcept {}
+  LinkedList(LinkedList<T>&& other) noexcept
+      : size_{other.size_},
+        front_{std::exchange(other.front_, nullptr)},
+        back_{std::exchange(other.back_, nullptr)} {}
 
   ~LinkedList() { clear(); }
 
-  LinkedList& operator=(const LinkedList& rhs);
+  LinkedList& operator=(const LinkedList& rhs) {
+    if (this != &rhs)
+      LinkedList(rhs).swap(*this);
 
-  LinkedList& operator=(LinkedList&& rhs) noexcept;
+    return *this;
+  }
+
+  LinkedList& operator=(LinkedList&& rhs) noexcept {
+    if (this != &rhs)
+      LinkedList(std::move(rhs)).swap(*this);
+
+    return *this;
+  }
 
   It<T> begin() { return It(front_); }
-  It<T> end() { return It(); }
+  It<T> end() { return It(back_); }
   It<T> rbegin() { return It(back_); }
-  It<T> rend() { return It(); }
+  It<T> rend() { return It(front_); }
 
   bool empty() const noexcept { return size_ ? false : true; }
   size_t size() const noexcept { return size_; }
-  void clear() {}
+  void clear() noexcept {}
+
+ private:
+  void swap(LinkedList<T>& rhs) noexcept {
+    std::swap(size_, rhs.size_);
+    std::swap(front_, rhs.front_);
+    std::swap(back_, rhs.back_);
+  }
 };
