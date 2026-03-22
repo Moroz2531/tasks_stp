@@ -1,7 +1,7 @@
 TARGET = list
 
 CPP = g++
-CPPFLAGS = -Wall -Wextra -std=c++20 -g
+CPPFLAGS = -Wall -Werror -Wextra -std=c++20 -O2
 LIBS = -lgtest -lgmock
 
 SRC = $(wildcard *.cpp)

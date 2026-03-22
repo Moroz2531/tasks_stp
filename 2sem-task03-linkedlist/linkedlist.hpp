@@ -21,8 +21,8 @@ class ListIterator {
   using iterator_category = std::bidirectional_iterator_tag;
   using value_type = T;
   using difference_type = ptrdiff_t;
-  using pointer = T*;
-  using reference = T&;
+  using pointer = value_type*;
+  using reference = value_type&;
 
   ListIterator() = default;
   ListIterator(Node<T>* n) : n_{n} {}
@@ -66,8 +66,8 @@ class ListIterator<const T> {
   using iterator_category = std::bidirectional_iterator_tag;
   using value_type = const T;
   using difference_type = ptrdiff_t;
-  using pointer = const T*;
-  using reference = const T&;
+  using pointer = value_type*;
+  using reference = value_type&;
 
   ListIterator() = default;
   ListIterator(Node<T>* n) : n_{n} {}
@@ -109,8 +109,8 @@ class LinkedList {
 
  public:
   using value_type = T;
-  using iterator = ListIterator<T>;
-  using const_iterator = ListIterator<const T>;
+  using iterator = ListIterator<value_type>;
+  using const_iterator = ListIterator<const value_type>;
   using reverse_iterator = std::reverse_iterator<iterator>;
   using const_reverse_iterator = std::reverse_iterator<const_iterator>;
 

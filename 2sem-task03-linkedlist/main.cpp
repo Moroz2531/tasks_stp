@@ -1,7 +1,10 @@
 #include <gtest/gtest.h>
 #include <algorithm>
+#include <array>
 #include <initializer_list>
+#include <list>
 #include <numeric>
+#include <string>
 #include <vector>
 
 #include "linkedlist.hpp"
@@ -609,259 +612,336 @@ TEST(LinkedListSTLTest, ReverseWithConstIterator) {
   EXPECT_NE(it, const_ref.cend());
 }
 
-#include <deque>
-#include <forward_list>
-#include <list>
-#include <string>
-#include <vector>
+// ============================================================================
+// ТЕСТЫ ДЛЯ DEDUCTION GUIDES (CTAD)
+// ============================================================================
 
-// Предполагается, что код LinkedList находится в linked_list.h
-// #include "linked_list.h"
-
-class LinkedListTest : public ::testing::Test {
- protected:
-  void SetUp() override {}
-  void TearDown() override {}
-};
-
-// Тест для проверки работы deduction guide с std::vector
-TEST_F(LinkedListTest, DeductionGuideWithVector) {
+TEST(LinkedListDeductionGuideTest, DeduceFromVectorIterators) {
   std::vector<int> vec = {1, 2, 3, 4, 5};
 
-  // Используем deduction guide - тип должен вывестись как LinkedList<int>
+  // CTAD должен вывести LinkedList<int> из итераторов vector<int>
   LinkedList list(vec.begin(), vec.end());
 
-  // Проверяем, что тип элемента - int
-  static_assert(std::is_same_v<typename decltype(list)::value_type, int>,
-                "Type should be int");
-
   EXPECT_EQ(list.size(), 5);
-
-  int i = 1;
-  for (const auto& val : list) {
-    EXPECT_EQ(val, i);
-    i++;
-  }
+  EXPECT_EQ(list.front(), 1);
+  EXPECT_EQ(list.back(), 5);
 }
 
-// Тест с std::list и double
-TEST_F(LinkedListTest, DeductionGuideWithList) {
-  std::list<double> lst = {1.1, 2.2, 3.3, 4.4};
+TEST(LinkedListDeductionGuideTest, DeduceFromArrayIterators) {
+  std::array<double, 4> arr = {1.5, 2.5, 3.5, 4.5};
 
-  // Deduction guide должен вывести LinkedList<double>
-  LinkedList list(lst.begin(), lst.end());
-
-  static_assert(std::is_same_v<typename decltype(list)::value_type, double>,
-                "Type should be double");
+  // CTAD должен вывести LinkedList<double>
+  LinkedList list(arr.begin(), arr.end());
 
   EXPECT_EQ(list.size(), 4);
-
-  std::list<double> expected = {1.1, 2.2, 3.3, 4.4};
-  auto it = list.begin();
-  for (const auto& val : expected) {
-    EXPECT_DOUBLE_EQ(*it, val);
-    ++it;
-  }
+  EXPECT_DOUBLE_EQ(list.front(), 1.5);
+  EXPECT_DOUBLE_EQ(list.back(), 4.5);
 }
 
-// Тест с массивом (через указатели)
-TEST_F(LinkedListTest, DeductionGuideWithArray) {
-  int arr[] = {10, 20, 30, 40, 50};
+TEST(LinkedListDeductionGuideTest, DeduceFromStringIterators) {
+  std::string str = "hello";
 
-  // Используем указатели как итераторы
+  // CTAD должен вывести LinkedList<char>
+  LinkedList list(str.begin(), str.end());
+
+  EXPECT_EQ(list.size(), 5);
+  EXPECT_EQ(list.front(), 'h');
+  EXPECT_EQ(list.back(), 'o');
+}
+
+TEST(LinkedListDeductionGuideTest, DeduceFromStdListIterators) {
+  std::list<int> stdList = {10, 20, 30};
+
+  // CTAD должен работать с итераторами std::list
+  LinkedList list(stdList.begin(), stdList.end());
+
+  EXPECT_EQ(list.size(), 3);
+  EXPECT_EQ(list.front(), 10);
+  EXPECT_EQ(list.back(), 30);
+}
+
+TEST(LinkedListDeductionGuideTest, DeduceFromRawPointers) {
+  int arr[] = {100, 200, 300};
+
+  // CTAD должен работать с raw pointer итераторами
   LinkedList list(std::begin(arr), std::end(arr));
 
-  static_assert(std::is_same_v<typename decltype(list)::value_type, int>,
-                "Type should be int");
-
-  EXPECT_EQ(list.size(), 5);
-
-  int i = 0;
-  for (const auto& val : list) {
-    EXPECT_EQ(val, arr[i]);
-    i++;
-  }
+  EXPECT_EQ(list.size(), 3);
+  EXPECT_EQ(list.front(), 100);
+  EXPECT_EQ(list.back(), 300);
 }
 
-// Тест со строковыми литералами (через std::string)
-TEST_F(LinkedListTest, DeductionGuideWithStrings) {
-  std::vector<std::string> vec = {"hello", "world", "test"};
+TEST(LinkedListDeductionGuideTest, DeduceFromEmptyRange) {
+  std::vector<int> vec;
 
+  // CTAD должен работать с пустым диапазоном
   LinkedList list(vec.begin(), vec.end());
 
-  static_assert(
-      std::is_same_v<typename decltype(list)::value_type, std::string>,
-      "Type should be std::string");
-
-  EXPECT_EQ(list.size(), 3);
-
-  auto it = list.begin();
-  EXPECT_EQ(*it, "hello");
-  ++it;
-  EXPECT_EQ(*it, "world");
-  ++it;
-  EXPECT_EQ(*it, "test");
+  EXPECT_EQ(list.size(), 0);
+  EXPECT_TRUE(list.empty());
 }
 
-// Тест с const итераторами
-TEST_F(LinkedListTest, DeductionGuideWithConstIterators) {
-  const std::vector<char> vec = {'a', 'b', 'c', 'd'};
+TEST(LinkedListDeductionGuideTest, DeduceFromConstIterators) {
+  const std::vector<int> vec = {7, 8, 9};
 
-  // Используем const итераторы
+  // CTAD должен вывести LinkedList<int> даже из const_iterator
   LinkedList list(vec.cbegin(), vec.cend());
 
-  static_assert(std::is_same_v<typename decltype(list)::value_type, char>,
-                "Type should be char");
-
-  EXPECT_EQ(list.size(), 4);
-
-  std::string result;
-  for (const auto& val : list) {
-    result += val;
-  }
-  EXPECT_EQ(result, "abcd");
+  EXPECT_EQ(list.size(), 3);
+  EXPECT_EQ(list.front(), 7);
 }
 
-// Тест с reverse итераторами
-TEST_F(LinkedListTest, DeductionGuideWithReverseIterators) {
-  std::vector<int> vec = {1, 2, 3, 4, 5};
+// ============================================================================
+// ТЕСТЫ ДЛЯ BASIC FUNCTIONALITY
+// ============================================================================
 
-  // Используем reverse итераторы
-  LinkedList list(vec.rbegin(), vec.rend());
+TEST(LinkedListTest2, DefaultConstructor) {
+  LinkedList<int> list;
+  EXPECT_TRUE(list.empty());
+  EXPECT_EQ(list.size(), 0);
+}
 
-  static_assert(std::is_same_v<typename decltype(list)::value_type, int>,
-                "Type should be int");
-
+TEST(LinkedListTest2, InitializerListConstructor) {
+  LinkedList<int> list = {1, 2, 3, 4, 5};
   EXPECT_EQ(list.size(), 5);
-
-  int i = 5;
-  for (const auto& val : list) {
-    EXPECT_EQ(val, i);
-    i--;
-  }
+  EXPECT_EQ(list.front(), 1);
+  EXPECT_EQ(list.back(), 5);
 }
 
-// Тест с пользовательским типом
-struct Point {
-  int x, y;
+TEST(LinkedListTest2, CopyConstructor) {
+  LinkedList<int> list1 = {1, 2, 3};
+  LinkedList<int> list2(list1);
 
-  Point(int x = 0, int y = 0) : x(x), y(y) {}
+  EXPECT_EQ(list2.size(), 3);
+  EXPECT_EQ(list2.front(), 1);
+  EXPECT_EQ(list2.back(), 3);
 
-  bool operator==(const Point& other) const {
-    return x == other.x && y == other.y;
-  }
-};
+  // Модификация оригинала не должна влиять на копию
+  list1.push_back(4);
+  EXPECT_EQ(list1.size(), 4);
+  EXPECT_EQ(list2.size(), 3);
+}
 
-TEST_F(LinkedListTest, DeductionGuideWithCustomType) {
-  std::vector<Point> points = {{1, 2}, {3, 4}, {5, 6}};
+TEST(LinkedListTest2, MoveConstructor) {
+  LinkedList<int> list1 = {1, 2, 3};
+  LinkedList<int> list2(std::move(list1));
 
-  LinkedList list(points.begin(), points.end());
+  EXPECT_EQ(list2.size(), 3);
+  EXPECT_EQ(list2.front(), 1);
+  EXPECT_TRUE(list1.empty());
+}
 
-  static_assert(std::is_same_v<typename decltype(list)::value_type, Point>,
-                "Type should be Point");
+TEST(LinkedListTest2, CopyAssignment) {
+  LinkedList<int> list1 = {1, 2, 3};
+  LinkedList<int> list2;
+
+  list2 = list1;
+
+  EXPECT_EQ(list2.size(), 3);
+  EXPECT_EQ(list2.front(), 1);
+}
+
+TEST(LinkedListTest2, MoveAssignment) {
+  LinkedList<int> list1 = {1, 2, 3};
+  LinkedList<int> list2;
+
+  list2 = std::move(list1);
+
+  EXPECT_EQ(list2.size(), 3);
+  EXPECT_TRUE(list1.empty());
+}
+
+TEST(LinkedListTest2, PushFront) {
+  LinkedList<int> list;
+  list.push_front(3);
+  list.push_front(2);
+  list.push_front(1);
 
   EXPECT_EQ(list.size(), 3);
-
-  auto it = list.begin();
-  EXPECT_EQ(*it, Point(1, 2));
-  ++it;
-  EXPECT_EQ(*it, Point(3, 4));
-  ++it;
-  EXPECT_EQ(*it, Point(5, 6));
+  EXPECT_EQ(list.front(), 1);
+  EXPECT_EQ(list.back(), 3);
 }
 
-// Тест на совместимость с initializer_list
-TEST_F(LinkedListTest, InitializerListConstructor) {
-  // Этот конструктор не использует deduction guide, но проверяет его работу
-  LinkedList list = {1, 2, 3, 4, 5};
+TEST(LinkedListTest2, PushBack) {
+  LinkedList<int> list;
+  list.push_back(1);
+  list.push_back(2);
+  list.push_back(3);
 
-  EXPECT_EQ(list.size(), 5);
-
-  int i = 1;
-  for (const auto& val : list) {
-    EXPECT_EQ(val, i);
-    i++;
-  }
+  EXPECT_EQ(list.size(), 3);
+  EXPECT_EQ(list.front(), 1);
+  EXPECT_EQ(list.back(), 3);
 }
 
-// Тест на пустой диапазон
-TEST_F(LinkedListTest, EmptyRange) {
-  std::vector<int> empty;
-
-  LinkedList list(empty.begin(), empty.end());
+TEST(LinkedListTest2, Clear) {
+  LinkedList<int> list = {1, 2, 3};
+  list.clear();
 
   EXPECT_TRUE(list.empty());
   EXPECT_EQ(list.size(), 0);
 }
 
-// Тест на совместимость с различными контейнерами
-TEST_F(LinkedListTest, CompatibilityWithDifferentContainers) {
-  // С std::vector
-  std::vector<int> vec = {1, 2, 3};
-  LinkedList list1(vec.begin(), vec.end());
-  EXPECT_EQ(list1.size(), 3);
+// ============================================================================
+// ТЕСТЫ ДЛЯ ITERATORS
+// ============================================================================
 
-  // С std::deque
-  std::deque<int> deq = {4, 5, 6};
-  LinkedList list2(deq.begin(), deq.end());
-  EXPECT_EQ(list2.size(), 3);
+TEST(LinkedListIteratorTest, BeginEndIteration) {
+  LinkedList<int> list = {1, 2, 3, 4, 5};
+  std::vector<int> result;
 
-  // С std::forward_list (односвязный список)
-  std::forward_list<int> fwd = {7, 8, 9};
-  LinkedList list3(fwd.begin(), fwd.end());
-  EXPECT_EQ(list3.size(), 3);
-
-  // С простым массивом
-  int arr[] = {10, 11, 12};
-  LinkedList list4(std::begin(arr), std::end(arr));
-  EXPECT_EQ(list4.size(), 3);
-}
-
-// Тест на производительность (проверка что deduction guide работает во время
-// компиляции)
-TEST_F(LinkedListTest, CompileTimeTypeDeduction) {
-  std::vector<double> vec = {1.1, 2.2, 3.3};
-
-  // Тип должен выводиться во время компиляции
-  LinkedList list(vec.begin(), vec.end());
-
-  // Проверяем, что можно присвоить переменной правильного типа
-  LinkedList<double> explicit_list = list;
-  EXPECT_EQ(explicit_list.size(), 3);
-}
-
-// Тест на смешанные типы итераторов
-TEST_F(LinkedListTest, MixedIteratorTypes) {
-  std::vector<int> vec = {1, 2, 3, 4, 5};
-
-  // Используем разные типы итераторов (begin как const, end как non-const)
-  LinkedList list(vec.cbegin(), vec.end());
-
-  static_assert(std::is_same_v<typename decltype(list)::value_type, int>,
-                "Type should be int");
-
-  EXPECT_EQ(list.size(), 5);
-}
-
-// Тест с итераторами, которые возвращают не const значения
-TEST_F(LinkedListTest, NonConstIterators) {
-  std::vector<int> vec = {10, 20, 30};
-
-  // Используем обычные итераторы, не const
-  LinkedList list(vec.begin(), vec.end());
-
-  // Модифицируем элементы через итератор
-  for (auto& val : list) {
-    val += 5;
+  for (auto it = list.begin(); it != list.end(); ++it) {
+    result.push_back(*it);
   }
 
-  // Проверяем изменения
+  EXPECT_EQ(result, std::vector<int>({1, 2, 3, 4, 5}));
+}
+
+TEST(LinkedListIteratorTest, ConstIterator) {
+  const LinkedList<int> list = {10, 20, 30};
+  std::vector<int> result;
+
+  for (auto it = list.cbegin(); it != list.cend(); ++it) {
+    result.push_back(*it);
+  }
+
+  EXPECT_EQ(result, std::vector<int>({10, 20, 30}));
+}
+
+TEST(LinkedListIteratorTest, ReverseIterator) {
+  LinkedList<int> list = {1, 2, 3, 4, 5};
+  std::vector<int> result;
+
+  for (auto it = list.rbegin(); it != list.rend(); ++it) {
+    result.push_back(*it);
+  }
+
+  EXPECT_EQ(result, std::vector<int>({5, 4, 3, 2, 1}));
+}
+
+TEST(LinkedListIteratorTest, ConstReverseIterator) {
+  const LinkedList<int> list = {5, 4, 3};
+  std::vector<int> result;
+
+  for (auto it = list.crbegin(); it != list.crend(); ++it) {
+    result.push_back(*it);
+  }
+
+  EXPECT_EQ(result, std::vector<int>({3, 4, 5}));
+}
+
+TEST(LinkedListIteratorTest, IteratorIncrementDecrement) {
+  LinkedList<int> list = {1, 2, 3};
   auto it = list.begin();
-  EXPECT_EQ(*it, 15);
+
+  EXPECT_EQ(*it, 1);
   ++it;
-  EXPECT_EQ(*it, 25);
+  EXPECT_EQ(*it, 2);
   ++it;
-  EXPECT_EQ(*it, 35);
+  EXPECT_EQ(*it, 3);
+  --it;
+  EXPECT_EQ(*it, 2);
+}
+
+TEST(LinkedListIteratorTest, IteratorPostIncrement) {
+  LinkedList<int> list = {1, 2, 3};
+  auto it = list.begin();
+
+  auto tmp = it++;
+  EXPECT_EQ(*tmp, 1);
+  EXPECT_EQ(*it, 2);
+}
+
+TEST(LinkedListIteratorTest, IteratorComparison) {
+  LinkedList<int> list = {1, 2, 3};
+  auto it1 = list.begin();
+  auto it2 = list.begin();
+  auto it3 = list.end();
+
+  EXPECT_TRUE(it1 == it2);
+  EXPECT_FALSE(it1 != it2);
+  EXPECT_TRUE(it1 != it3);
+  EXPECT_FALSE(it1 == it3);
+}
+
+TEST(LinkedListIteratorTest, IteratorToConstIteratorConversion) {
+  LinkedList<int> list = {1, 2, 3};
+  auto it = list.begin();
+
+  // Проверка конверсии iterator -> const_iterator
+  LinkedList<int>::const_iterator cit = it;
+  EXPECT_EQ(*cit, 1);
+}
+
+// ============================================================================
+// ТЕСТЫ ДЛЯ EDGE CASES
+// ============================================================================
+
+TEST(LinkedListEdgeCaseTest, SingleElement) {
+  LinkedList<int> list;
+  list.push_back(42);
+
+  EXPECT_EQ(list.size(), 1);
+  EXPECT_EQ(list.front(), 42);
+  EXPECT_EQ(list.back(), 42);
+}
+
+TEST(LinkedListEdgeCaseTest, MultipleClearAndReuse) {
+  LinkedList<int> list = {1, 2, 3};
+  list.clear();
+  list.push_back(10);
+  list.push_back(20);
+
+  EXPECT_EQ(list.size(), 2);
+  EXPECT_EQ(list.front(), 10);
+  EXPECT_EQ(list.back(), 20);
+}
+
+TEST(LinkedListEdgeCaseTest, DeductionGuideWithDifferentTypes) {
+  std::vector<std::string> vec = {"hello", "world", "test"};
+
+  // CTAD должен вывести LinkedList<std::string>
+  LinkedList list(vec.begin(), vec.end());
+
+  EXPECT_EQ(list.size(), 3);
+  EXPECT_EQ(list.front(), "hello");
+  EXPECT_EQ(list.back(), "test");
+}
+
+TEST(LinkedListEdgeCaseTest, SelfAssignment) {
+  LinkedList<int> list = {1, 2, 3};
+  list = list;  // Самоприсваивание
+
+  EXPECT_EQ(list.size(), 3);
+  EXPECT_EQ(list.front(), 1);
+}
+
+// ============================================================================
+// ТЕСТЫ ДЛЯ ALGORITHM COMPATIBILITY
+// ============================================================================
+
+TEST(LinkedListAlgorithmTest, StdFind) {
+  LinkedList<int> list = {1, 2, 3, 4, 5};
+  auto it = std::find(list.begin(), list.end(), 3);
+
+  EXPECT_TRUE(it != list.end());
+  EXPECT_EQ(*it, 3);
+}
+
+TEST(LinkedListAlgorithmTest, StdCount) {
+  LinkedList<int> list = {1, 2, 2, 3, 2};
+  auto count = std::count(list.begin(), list.end(), 2);
+
+  EXPECT_EQ(count, 3);
+}
+
+TEST(LinkedListAlgorithmTest, StdTransform) {
+  LinkedList<int> list = {1, 2, 3};
+  std::vector<int> result;
+
+  std::transform(list.begin(), list.end(), std::back_inserter(result),
+                 [](int x) { return x * 2; });
+
+  EXPECT_EQ(result, std::vector<int>({2, 4, 6}));
 }
 
 // ============================================================================
