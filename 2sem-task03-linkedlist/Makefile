@@ -7,7 +7,7 @@ LIBS = -lgtest -lgmock
 SRC = $(wildcard *.cpp)
 OBJ = $(patsubst %.cpp, %.o, $(SRC))
 
-all : $(TARGET) 
+all : $(TARGET) run
 
 $(TARGET) : $(OBJ)
 	$(CPP) $(CPPFLAGS) $^ -o $@ $(LIBS)
