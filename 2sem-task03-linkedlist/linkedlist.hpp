@@ -5,12 +5,14 @@
 
 template <typename T>
 struct Node {
-  T value{};
-  Node* next{nullptr};
-  Node* prev{nullptr};
+  T value;
+  Node* prev;
+  Node* next;
 
-  Node() = default;
-  Node(const T& val) : value{val} {}
+  Node(Node* prev = nullptr, Node* next = nullptr)
+      : value{}, prev{prev}, next{next} {}
+  Node(const T& val, Node* prev = nullptr, Node* next = nullptr)
+      : value{val}, prev{prev}, next{next} {}
 };
 
 template <typename T>
@@ -24,7 +26,7 @@ class ListIterator {
   using pointer = value_type*;
   using reference = value_type&;
 
-  ListIterator() = default;
+  ListIterator() : n_{nullptr} {};
   ListIterator(Node<T>* n) : n_{n} {}
 
   reference operator*() const { return n_->value; }
@@ -103,9 +105,8 @@ class ListIterator<const T> {
 
 template <typename T>
 class LinkedList {
-  size_t size_{};
-  Node<T>*front_{nullptr}, *end_{nullptr};
-  constexpr static T latch_{};
+  size_t size_;
+  Node<T>*front_, *end_;
 
  public:
   using value_type = T;
@@ -114,7 +115,9 @@ class LinkedList {
   using reverse_iterator = std::reverse_iterator<iterator>;
   using const_reverse_iterator = std::reverse_iterator<const_iterator>;
 
-  LinkedList() = default;
+  LinkedList() : size_{}, front_{new Node<T>()}, end_{front_} {
+    end_->prev = front_;
+  }
 
   LinkedList(const LinkedList& other)
       : LinkedList(other.cbegin(), other.cend()) {}
@@ -124,15 +127,19 @@ class LinkedList {
         front_{std::exchange(other.front_, nullptr)},
         end_{std::exchange(other.end_, nullptr)} {}
 
-  ~LinkedList() { clear(); }
+  ~LinkedList() {
+    clear();
+    if (end_)
+      delete end_;
+  }
 
-  LinkedList(std::initializer_list<T> il) {
+  LinkedList(std::initializer_list<T> il) : LinkedList() {
     for (const auto& i : il)
       push_back(i);
   }
 
   template <typename It>
-  LinkedList(It first, It last) {
+  LinkedList(It first, It last) : LinkedList() {
     for (; first != last; first++)
       push_back(*first);
   }
@@ -154,70 +161,51 @@ class LinkedList {
   iterator begin() noexcept { return iterator{front_}; }
   iterator end() noexcept { return iterator{end_}; }
 
-  const_iterator begin() const noexcept { return const_iterator{front_}; }
-  const_iterator end() const noexcept { return const_iterator{end_}; }
-
   const_iterator cbegin() const noexcept { return const_iterator{front_}; }
   const_iterator cend() const noexcept { return const_iterator{end_}; }
 
-  reverse_iterator rbegin() noexcept {
-    return reverse_iterator{iterator{end()}};
-  }
-  reverse_iterator rend() noexcept {
-    return reverse_iterator{iterator{begin()}};
-  }
+  reverse_iterator rbegin() noexcept { return reverse_iterator{end()}; }
+  reverse_iterator rend() noexcept { return reverse_iterator{begin()}; }
 
   const_reverse_iterator crbegin() const noexcept {
-    return const_reverse_iterator{const_iterator{end()}};
+    return const_reverse_iterator{cend()};
   }
   const_reverse_iterator crend() const noexcept {
-    return const_reverse_iterator{const_iterator{begin()}};
+    return const_reverse_iterator{cbegin()};
   }
 
-  const T& front() const noexcept { return front_ ? front_->value : latch_; }
-  const T& back() const noexcept { return end_ ? end_->prev->value : latch_; }
+  const T& front() const noexcept { return *cbegin(); }
+  const T& back() const noexcept { return *(--cend()); }
 
   void push_front(const T& val) {
-    Node<T>* n = new Node<T>(val);
-
-    if (front_) {
-      front_->prev = n;
-      n->next = front_;
-    } else {
-      end_ = new Node<T>();
-      end_->prev = n;
-      n->next = end_;
-    }
+    Node<T>* n = new Node<T>(val, nullptr, front_);
+    ++size_;
+    front_->prev = n;
     front_ = n;
-    size_++;
   }
 
   void push_back(const T& val) {
-    Node<T>* n = new Node<T>(val);
-
-    if (end_) {
-      n->prev = end_->prev;
-      end_->prev->next = n;
-      n->next = end_;
-    } else {
-      end_ = new Node<T>();
-      n->next = end_;
+    Node<T>* n = new Node<T>(val, !size_ ? nullptr : end_->prev, end_);
+    if (!size_)
       front_ = n;
-    }
+    else
+      end_->prev->next = n;
     end_->prev = n;
-    size_++;
+    ++size_;
   }
 
   bool empty() const noexcept { return size_ == 0; }
   size_t size() const noexcept { return size_; }
+
   void clear() noexcept {
     size_ = 0;
-    while (front_ != nullptr) {
+    while (front_ != end_) {
       Node<T>* tmp = front_;
       front_ = front_->next;
       delete tmp;
     }
-    end_ = nullptr;
+    if (end_)
+      end_->prev = front_;
   }
 
  private:
