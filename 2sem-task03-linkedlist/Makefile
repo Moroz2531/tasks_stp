@@ -16,7 +16,7 @@ $(TARGET) : $(OBJ)
 	$(CPP) $(CPPFLAGS) -c $^ -o $@ $(LIBS)
 
 run: $(TARGET)
-	./$(TARGET)
+	valgrind ./$(TARGET)
 
 clean:
 	rm -rf *.o $(TARGET)

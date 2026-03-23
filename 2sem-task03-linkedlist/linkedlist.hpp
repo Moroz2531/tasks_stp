@@ -1,3 +1,4 @@
+#pragma once
 
 #include <cstddef>
 #include <iterator>
@@ -56,8 +57,6 @@ class ListIterator {
 
   bool operator!=(const ListIterator& it) const { return n_ != it.n_; }
   bool operator==(const ListIterator& it) const { return n_ == it.n_; }
-
-  operator ListIterator<const T>() { return ListIterator<const T>{n_}; }
 };
 
 template <typename T>
@@ -161,6 +160,9 @@ class LinkedList {
   iterator begin() noexcept { return iterator{front_}; }
   iterator end() noexcept { return iterator{end_}; }
 
+  const_iterator begin() const noexcept { return const_iterator{front_}; }
+  const_iterator end() const noexcept { return const_iterator{end_}; }
+
   const_iterator cbegin() const noexcept { return const_iterator{front_}; }
   const_iterator cend() const noexcept { return const_iterator{end_}; }
 
@@ -185,8 +187,8 @@ class LinkedList {
   }
 
   void push_back(const T& val) {
-    Node<T>* n = new Node<T>(val, !size_ ? nullptr : end_->prev, end_);
-    if (!size_)
+    Node<T>* n = new Node<T>(val, empty() ? nullptr : end_->prev, end_);
+    if (empty())
       front_ = n;
     else
       end_->prev->next = n;

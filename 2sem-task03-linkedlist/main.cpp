@@ -790,17 +790,18 @@ TEST(LinkedListIteratorTest, BeginEndIteration) {
   std::vector<int> result;
 
   for (auto it = list.begin(); it != list.end(); ++it) {
+    *it += 1;
     result.push_back(*it);
   }
 
-  EXPECT_EQ(result, std::vector<int>({1, 2, 3, 4, 5}));
+  EXPECT_EQ(result, std::vector<int>({2, 3, 4, 5, 6}));
 }
 
 TEST(LinkedListIteratorTest, ConstIterator) {
   const LinkedList<int> list = {10, 20, 30};
   std::vector<int> result;
 
-  for (auto it = list.cbegin(); it != list.cend(); ++it) {
+  for (auto it = list.begin(); it != list.cend(); ++it) {
     result.push_back(*it);
   }
 
@@ -861,15 +862,6 @@ TEST(LinkedListIteratorTest, IteratorComparison) {
   EXPECT_FALSE(it1 != it2);
   EXPECT_TRUE(it1 != it3);
   EXPECT_FALSE(it1 == it3);
-}
-
-TEST(LinkedListIteratorTest, IteratorToConstIteratorConversion) {
-  LinkedList<int> list = {1, 2, 3};
-  auto it = list.begin();
-
-  // Проверка конверсии iterator -> const_iterator
-  LinkedList<int>::const_iterator cit = it;
-  EXPECT_EQ(*cit, 1);
 }
 
 // ============================================================================
