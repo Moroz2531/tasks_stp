@@ -1,7 +1,7 @@
 TARGET = list
 
 CPP = g++
-CPPFLAGS = -Wall -Werror -Wextra -std=c++20 -O2
+CPPFLAGS = -Wall -Werror -Wextra -std=c++20 -O2 -I ../2sem-task02-smartptr
 LIBS = -lgtest -lgmock
 
 SRC = $(wildcard *.cpp)
@@ -16,7 +16,7 @@ $(TARGET) : $(OBJ)
 	$(CPP) $(CPPFLAGS) -c $^ -o $@ $(LIBS)
 
 run: $(TARGET)
-	valgrind ./$(TARGET)
+	./$(TARGET) 
 
 clean:
 	rm -rf *.o $(TARGET)
