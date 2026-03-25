@@ -11,19 +11,10 @@ concept LargeIntegral = std::integral<T> && (sizeof(T) >= 2);
 
 template <LargeIntegral T>
 class TimeSpan {
-  T seconds_{0};
+  T seconds_;
 
  public:
-  TimeSpan() = default;
-  explicit TimeSpan(T s) : seconds_{s} {}
-  TimeSpan(const TimeSpan<T>& other) : seconds_{other.seconds_} {}
-  ~TimeSpan() = default;
-
-  TimeSpan<T>& operator=(const TimeSpan<T>& rhs) {
-    if (this != &rhs)
-      seconds_ = rhs.seconds_;
-    return *this;
-  }
+  TimeSpan(T s = 0) : seconds_{s} {}
 
   TimeSpan<T>& operator+=(const TimeSpan<T>& rhs) {
     if (this != &rhs)
@@ -61,21 +52,12 @@ enum timeOpt {
 
 template <LargeIntegral T>
 class Time {
-  T seconds_{0};
+  T seconds_;
 
  public:
-  Time() = default;
-  explicit Time(T s) : seconds_{s} {}
+  Time(T s = 0) : seconds_{s} {}
   Time(T d, T h, T m, T s)
       : seconds_{DAY_IN_SEC * d + HOUR_IN_SEC * h + MIN_IN_SEC * m + s} {};
-  Time(const Time<T>& other) : seconds_{other.seconds_} {}
-  ~Time() = default;
-
-  Time<T>& operator=(const Time<T>& rhs) {
-    if (this != &rhs)
-      seconds_ = rhs.seconds_;
-    return *this;
-  }
 
   template <LargeIntegral U>
   Time<T>& operator+=(const TimeSpan<U>& rhs) {

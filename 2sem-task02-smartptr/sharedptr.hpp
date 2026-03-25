@@ -30,10 +30,8 @@ class SharedPtr {
   }
 
   SharedPtr& operator=(SharedPtr&& rhs) noexcept {
-    if (this != &rhs) {
-      SharedPtr ptr{std::move(rhs)};
-      swap(ptr);
-    }
+    if (this != &rhs)
+      swap(rhs);
     return *this;
   }
 
@@ -42,9 +40,17 @@ class SharedPtr {
     return *this;
   }
 
-  T& operator*() const noexcept { return *ptr_; }
-  T* operator->() const noexcept { return ptr_; }
-  T* get() const noexcept { return ptr_; }
+  T& operator*() { return *ptr_; }
+  const T& operator*() const { return *ptr_; }
+
+  T* operator->() { return ptr_; }
+  const T* operator->() const { return ptr_; }
+
+  T* get() { return ptr_; }
+  const T* get() const { return ptr_; }
+
+  bool operator==(const SharedPtr<T>& rhs) const { return ptr_ == rhs.ptr_; }
+  bool operator!=(const SharedPtr<T>& rhs) const { return ptr_ != rhs.ptr_; }
 
   std::size_t use_count() const noexcept { return useCount_ ? *useCount_ : 0; };
 

@@ -4,23 +4,20 @@
 
 template <typename T>
 class UniquePtr {
-  T* ptr_{nullptr};
+  T* ptr_;
 
  public:
-  UniquePtr() = default;
-  UniquePtr(T* p) : ptr_{p} {}
+  UniquePtr(T* p = nullptr) : ptr_{p} {}
   UniquePtr(std::nullptr_t) : UniquePtr() {}
   UniquePtr(const UniquePtr& rhs) = delete;
   UniquePtr(UniquePtr&& rhs) noexcept
       : ptr_{std::exchange(rhs.ptr_, nullptr)} {}
-  ~UniquePtr() { reset(); }
+  ~UniquePtr() { delete ptr_; }
 
   UniquePtr& operator=(const UniquePtr& rhs) = delete;
   UniquePtr& operator=(UniquePtr&& rhs) noexcept {
-    if (this != &rhs) {
-      UniquePtr ptr{std::move(rhs)};
-      std::swap(ptr_, ptr.ptr_);
-    }
+    if (this != &rhs)
+      std::swap(ptr_, rhs.ptr_);
     return *this;
   }
   UniquePtr& operator=(std::nullptr_t) noexcept {
@@ -28,13 +25,17 @@ class UniquePtr {
     return *this;
   }
 
-  T& operator*() const noexcept { return *ptr_; }
-  T* operator->() const noexcept { return ptr_; }
-  T* get() const noexcept { return ptr_; }
+  T& operator*() { return *ptr_; }
+  const T& operator*() const { return *ptr_; }
+
+  T* operator->() { return ptr_; }
+  const T* operator->() const { return ptr_; }
+
+  T* get() { return ptr_; }
+  const T* get() const { return ptr_; }
 
   void reset(T* p = nullptr) {
-    if (ptr_ != nullptr)
-      delete ptr_;
+    delete ptr_;
     ptr_ = p;
   }
 };

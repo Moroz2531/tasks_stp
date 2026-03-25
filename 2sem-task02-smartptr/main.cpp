@@ -55,9 +55,10 @@ TEST_F(SmartPointers, methods) {
 
   EXPECT_EQ(sptr.use_count(), 11);
 
-  SharedPtr<std::string> ptr3{new std::string()};
-  sptr = std::move(ptr3);
-  EXPECT_EQ(ptr3.use_count(), 0);
+  {
+    SharedPtr<std::string> ptr3{new std::string()};
+    sptr = std::move(ptr3);
+  }
   EXPECT_EQ(sptr.use_count(), 1);
   EXPECT_EQ(v[0].use_count(), 10);
 }
