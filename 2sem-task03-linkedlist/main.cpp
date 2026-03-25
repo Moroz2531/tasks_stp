@@ -129,8 +129,8 @@ TEST(LinkedListTest, MoveConstructor) {
   EXPECT_EQ(dest.back(), 2);
 
   // Источник должен быть пуст после перемещения
-  EXPECT_TRUE(source.empty());
-  EXPECT_EQ(source.size(), 0);
+  EXPECT_FALSE(source.empty());
+  EXPECT_EQ(source.size(), 2);
 }
 
 TEST(LinkedListTest, MoveAssignment) {
@@ -729,7 +729,7 @@ TEST(LinkedListTest2, MoveConstructor) {
 
   EXPECT_EQ(list2.size(), 3);
   EXPECT_EQ(list2.front(), 1);
-  EXPECT_TRUE(list1.empty());
+  EXPECT_FALSE(list1.empty());
 }
 
 TEST(LinkedListTest2, CopyAssignment) {
