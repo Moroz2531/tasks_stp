@@ -16,7 +16,7 @@ $(TARGET) : $(OBJ)
 	$(CPP) $(CPPFLAGS) -c $^ -o $@ $(LIBS)
 
 run: $(TARGET)
-	valgrind --leak-check=full ./$(TARGET) 
+	./$(TARGET) 
 
 clean:
 	rm -rf *.o $(TARGET)
