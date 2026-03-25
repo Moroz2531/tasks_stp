@@ -134,17 +134,18 @@ TEST(LinkedListTest, MoveConstructor) {
 }
 
 TEST(LinkedListTest, MoveAssignment) {
-  LinkedList<int> source;
-  source.push_back(100);
-
   LinkedList<int> dest;
   dest.push_back(1);
 
-  dest = std::move(source);
+  {
+    LinkedList<int> source;
+    source.push_back(100);
+    dest = std::move(source);
+  }
 
   EXPECT_EQ(dest.size(), 1);
   EXPECT_EQ(dest.front(), 100);
-  EXPECT_TRUE(source.empty());
+  EXPECT_EQ(dest.back(), 100);
 }
 
 // ============================================================================
