@@ -3,32 +3,23 @@
 #include <cstddef>
 #include <iterator>
 #include <memory>
-// #include <utility>
-
-// #include "sharedptr.hpp"
-
-template <typename T>
-using SharedPtr = std::shared_ptr<T>;
-
-template <typename T>
-using WeakPtr = std::weak_ptr<T>;
 
 template <typename T>
 struct Node {
-  SharedPtr<T> value;
-  SharedPtr<Node> prev;
-  WeakPtr<Node> next;
+  std::shared_ptr<T> value;
+  std::shared_ptr<Node> prev;
+  std::weak_ptr<Node> next;
 
-  Node() : value{new T()} {}
+  Node() : value{std::make_shared<T>()} {}
   Node(const T& val,
-       const SharedPtr<Node>& prev = nullptr,
-       const SharedPtr<Node>& next = nullptr)
-      : value{new T(val)}, prev{prev}, next{next} {}
+       const std::shared_ptr<Node>& prev = nullptr,
+       const std::shared_ptr<Node>& next = nullptr)
+      : value{std::make_shared<T>(val)}, prev{prev}, next{next} {}
 };
 
 template <typename T>
 class ListIterator {
-  SharedPtr<Node<T>> n_;
+  std::shared_ptr<Node<T>> n_;
 
  public:
   using iterator_category = std::bidirectional_iterator_tag;
@@ -38,7 +29,7 @@ class ListIterator {
   using reference = T&;
 
   ListIterator() = default;
-  ListIterator(const SharedPtr<Node<T>>& n) : n_{n} {}
+  ListIterator(const std::shared_ptr<Node<T>>& n) : n_{n} {}
 
   reference operator*() { return *n_->value; }
   pointer operator->() { return n_->value; }
@@ -71,7 +62,7 @@ class ListIterator {
 
 template <typename T>
 class ListIterator<const T> {
-  SharedPtr<Node<T>> n_;
+  std::shared_ptr<Node<T>> n_;
 
  public:
   using iterator_category = std::bidirectional_iterator_tag;
@@ -81,7 +72,7 @@ class ListIterator<const T> {
   using reference = const T&;
 
   ListIterator() = default;
-  ListIterator(const SharedPtr<Node<T>>& n) : n_{n} {}
+  ListIterator(const std::shared_ptr<Node<T>>& n) : n_{n} {}
 
   reference operator*() const { return *n_->value; }
   pointer operator->() const { return n_->value; }
@@ -115,7 +106,7 @@ class ListIterator<const T> {
 template <typename T>
 class LinkedList {
   size_t size_;
-  SharedPtr<Node<T>> end_, front_;
+  std::shared_ptr<Node<T>> end_, front_;
 
  public:
   using value_type = T;
@@ -124,7 +115,7 @@ class LinkedList {
   using reverse_iterator = std::reverse_iterator<iterator>;
   using const_reverse_iterator = std::reverse_iterator<const_iterator>;
 
-  LinkedList() : size_{}, end_{new Node<T>()}, front_{end_} {}
+  LinkedList() : size_{}, end_{std::make_shared<Node<T>>()}, front_{end_} {}
 
   LinkedList(const LinkedList& other)
       : LinkedList(other.cbegin(), other.cend()) {}
@@ -184,7 +175,7 @@ class LinkedList {
   const T& back() const noexcept { return *cend(); }
 
   void push_front(const T& val) {
-    SharedPtr<Node<T>> n{new Node<T>(val, nullptr, front_)};
+    std::shared_ptr n{std::make_shared<Node<T>>(val, nullptr, front_)};
     if (empty())
       end_->value = n->value;
     ++size_;
@@ -193,7 +184,7 @@ class LinkedList {
   }
 
   void push_back(const T& val) {
-    SharedPtr<Node<T>> n{new Node<T>(val, end_->prev, end_)};
+    std::shared_ptr n{std::make_shared<Node<T>>(val, end_->prev, end_)};
     if (empty())
       front_ = n;
     else
@@ -208,7 +199,7 @@ class LinkedList {
 
   void clear() noexcept {
     size_ = 0;
-    end_.reset(new Node<T>());
+    end_ = std::make_shared<Node<T>>();
     front_ = end_;
   }
 
