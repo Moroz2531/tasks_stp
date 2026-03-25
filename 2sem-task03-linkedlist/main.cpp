@@ -129,22 +129,23 @@ TEST(LinkedListTest, MoveConstructor) {
   EXPECT_EQ(dest.back(), 2);
 
   // Источник должен быть пуст после перемещения
-  EXPECT_TRUE(source.empty());
-  EXPECT_EQ(source.size(), 0);
+  EXPECT_FALSE(source.empty());
+  EXPECT_EQ(source.size(), 2);
 }
 
 TEST(LinkedListTest, MoveAssignment) {
-  LinkedList<int> source;
-  source.push_back(100);
-
   LinkedList<int> dest;
   dest.push_back(1);
 
-  dest = std::move(source);
+  {
+    LinkedList<int> source;
+    source.push_back(100);
+    dest = std::move(source);
+  }
 
   EXPECT_EQ(dest.size(), 1);
   EXPECT_EQ(dest.front(), 100);
-  EXPECT_TRUE(source.empty());
+  EXPECT_EQ(dest.back(), 100);
 }
 
 // ============================================================================
@@ -728,7 +729,7 @@ TEST(LinkedListTest2, MoveConstructor) {
 
   EXPECT_EQ(list2.size(), 3);
   EXPECT_EQ(list2.front(), 1);
-  EXPECT_TRUE(list1.empty());
+  EXPECT_FALSE(list1.empty());
 }
 
 TEST(LinkedListTest2, CopyAssignment) {

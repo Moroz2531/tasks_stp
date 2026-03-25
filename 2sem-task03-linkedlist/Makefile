@@ -11,12 +11,13 @@ all : $(TARGET) run
 
 $(TARGET) : $(OBJ)
 	$(CPP) $(CPPFLAGS) $^ -o $@ $(LIBS)
+	strip --strip-unneeded $(TARGET)
 
 %.o : %.c
 	$(CPP) $(CPPFLAGS) -c $^ -o $@ $(LIBS)
 
 run: $(TARGET)
-	valgrind ./$(TARGET)
+	valgrind ./$(TARGET) 
 
 clean:
 	rm -rf *.o $(TARGET)
