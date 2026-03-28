@@ -3,7 +3,13 @@
 #include <utility>
 
 template <typename T>
-class UniquePtr {
+struct DefaultDeleter {
+ public:
+  void operator()(T* ptr) { delete ptr; }
+};
+
+template <typename T, Deleter = DefaultDeleter<T>>
+class UniquePtr : private Deleter {
   T* ptr_;
 
  public:
@@ -12,7 +18,7 @@ class UniquePtr {
   UniquePtr(const UniquePtr& rhs) = delete;
   UniquePtr(UniquePtr&& rhs) noexcept
       : ptr_{std::exchange(rhs.ptr_, nullptr)} {}
-  ~UniquePtr() { delete ptr_; }
+  ~UniquePtr() { get_deleter()(ptr_); }
 
   UniquePtr& operator=(const UniquePtr& rhs) = delete;
   UniquePtr& operator=(UniquePtr&& rhs) noexcept {
@@ -38,4 +44,7 @@ class UniquePtr {
     delete ptr_;
     ptr_ = p;
   }
+
+ private:
+  Deleter& get_deleter() { return *this; }
 };
