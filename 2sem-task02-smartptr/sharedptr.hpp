@@ -3,7 +3,9 @@
 #include <cstddef>
 #include <utility>
 
-template <typename T>
+#include "deleter.hpp"
+
+template <typename T, typename Deleter = DefaultDeleter<T>>
 class SharedPtr {
   T* ptr_{nullptr};
   std::size_t* useCount_{nullptr};
@@ -19,7 +21,7 @@ class SharedPtr {
   SharedPtr(SharedPtr&& rhs) noexcept
       : ptr_{std::exchange(rhs.ptr_, nullptr)},
         useCount_{std::exchange(rhs.useCount_, nullptr)} {}
-  ~SharedPtr() { reset(); }
+  ~SharedPtr() { get_deleter()(ptr_); }
 
   SharedPtr& operator=(const SharedPtr& rhs) {
     if (this != &rhs) {
@@ -61,7 +63,7 @@ class SharedPtr {
     } else if (useCount_) {
       if (--(*useCount_) == 0) {
         delete useCount_;
-        delete ptr_;
+        get_deleter()(ptr_);
         useCount_ = nullptr;
         ptr_ = nullptr;
       }
@@ -69,6 +71,8 @@ class SharedPtr {
   }
 
  private:
+  Deleter& get_deleter() { return *this; }
+
   void swap(SharedPtr& rhs) noexcept {
     std::swap(ptr_, rhs.ptr_);
     std::swap(useCount_, rhs.useCount_);

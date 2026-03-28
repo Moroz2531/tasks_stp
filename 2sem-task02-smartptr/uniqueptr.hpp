@@ -2,13 +2,9 @@
 
 #include <utility>
 
-template <typename T>
-struct DefaultDeleter {
- public:
-  void operator()(T* ptr) { delete ptr; }
-};
+#include "deleter.hpp"
 
-template <typename T, Deleter = DefaultDeleter<T>>
+template <typename T, typename Deleter = DefaultDeleter<T>>
 class UniquePtr : private Deleter {
   T* ptr_;
 
@@ -41,7 +37,7 @@ class UniquePtr : private Deleter {
   const T* get() const { return ptr_; }
 
   void reset(T* p = nullptr) {
-    delete ptr_;
+    get_deleter()(ptr_);
     ptr_ = p;
   }
 
