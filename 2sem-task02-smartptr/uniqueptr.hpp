@@ -2,8 +2,10 @@
 
 #include <utility>
 
-template <typename T>
-class UniquePtr {
+#include "deleter.hpp"
+
+template <typename T, typename Deleter = DefaultDeleter<T>>
+class UniquePtr : private Deleter {
   T* ptr_;
 
  public:
@@ -12,7 +14,7 @@ class UniquePtr {
   UniquePtr(const UniquePtr& rhs) = delete;
   UniquePtr(UniquePtr&& rhs) noexcept
       : ptr_{std::exchange(rhs.ptr_, nullptr)} {}
-  ~UniquePtr() { delete ptr_; }
+  ~UniquePtr() { get_deleter()(ptr_); }
 
   UniquePtr& operator=(const UniquePtr& rhs) = delete;
   UniquePtr& operator=(UniquePtr&& rhs) noexcept {
@@ -35,7 +37,10 @@ class UniquePtr {
   const T* get() const { return ptr_; }
 
   void reset(T* p = nullptr) {
-    delete ptr_;
+    get_deleter()(ptr_);
     ptr_ = p;
   }
+
+ private:
+  Deleter& get_deleter() { return *this; }
 };
