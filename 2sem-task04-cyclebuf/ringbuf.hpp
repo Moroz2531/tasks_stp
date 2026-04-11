@@ -3,78 +3,62 @@
 #include <atomic>
 #include <condition_variable>
 #include <cstddef>
-#include <thread>
-#include <utility>
+#include <memory>
 
 namespace ringbuf {
 
 template <typename T>
 class Queue {
-  size_t capacity_;
+  const size_t capacity_;
   std::atomic_size_t size_;
-  T* buf_;
-  size_t indexHead, indexTail;
-  std::atomic_bool locked{false};
+  std::unique_ptr<T[]> buf_;
+  size_t head_, tail_;
+  std::mutex mpub_, msub_;
+  mutable std::condition_variable pub_, sub_;
+  mutable std::atomic_bool stopFlag_;
 
  public:
-  Queue(size_t capacity)
+  explicit Queue(size_t capacity)
       : capacity_{capacity},
         size_{0},
-        buf_{new T[capacity]},
-        head_{buf_},
-        tail_{buf_} {}
+        buf_{std::make_unique<T[]>(capacity)},
+        head_{0},
+        tail_{0},
+        stopFlag_{false} {}
 
-  Queue(const Queue& other)
-      : capacity_{other.capacity_},
-        size_{other.size_},
-        buf_{new T[other.capacity_]},
-        head_{buf_},
-        tail_{buf_} {}
+  int push(const T& value) {
+    std::unique_lock<std::mutex> mlock(mpub_);
 
-  Queue(Queue&& other) noexcept
-      : capacity_{std::exchange(other.capacity_, 0)},
-        size_{std::exchange(other.size_, 0)},
-        buf_{std::exchange(other.buf_, nullptr)},
-        head_{std::exchange(other.head_, nullptr)},
-        tail_{std::exchange(other.tail_, nullptr)} {}
-
-  ~Queue() {
-    if (buf_)
-      delete[] buf_;
+    pub_.wait(mlock, [&] { return size_ != capacity_ || stopFlag_; });
+    if (stopFlag_)
+      return -1;
+    buf_[head_] = value;
+    ++size_;
+    head_ = (head_ + 1) % capacity_;
+    sub_.notify_one();
+    return 0;
   }
 
-  Queue& operator=(const Queue& rhs) {
-    if (this != &rhs)
-      Queue(rhs).swap(*this);
-    return *this;
+  int pop(T& value) noexcept {
+    std::unique_lock<std::mutex> mlock(msub_);
+
+    sub_.wait(mlock, [&] { return size_ > 0 || stopFlag_; });
+    if (stopFlag_)
+      return -1;
+    value = std::move(buf_[tail_]);
+    --size_;
+    tail_ = (tail_ + 1) % capacity_;
+    pub_.notify_one();
+    return 0;
   }
 
-  Queue& operator=(Queue&& rhs) noexcept {
-    if (this != &rhs)
-      Queue(std::move(rhs)).swap(*this);
-    return *this;
+  void stop() const noexcept {
+    stopFlag_ = true;
+    pub_.notify_all();
+    sub_.notify_all();
   }
-
-  void push() noexcept {
-    while (size_ == capacity_) {
-      std::this_thread::yield();
-    }
-
-    size_++;
-  }
-
-  void pop() noexcept {}
 
   size_t size() const noexcept { return size_; }
-
- private:
-  void swap(Queue& rhs) {
-    std::swap(capacity_, rhs.capacity_);
-    std::swap(size_, rhs.size_);
-    std::swap(buf_, rhs.buf_);
-    std::swap(head_, rhs.head_);
-    std::swap(tail_, rhs.tail_);
-  }
 };
 
 }  // namespace ringbuf
