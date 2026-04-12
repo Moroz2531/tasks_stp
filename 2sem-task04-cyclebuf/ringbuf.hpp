@@ -39,7 +39,7 @@ class Queue {
     return 0;
   }
 
-  int pop(T& value) noexcept {
+  int pop(T& value) {
     std::unique_lock<std::mutex> mlock(msub_);
 
     sub_.wait(mlock, [&] { return size_ > 0 || stopFlag_; });
