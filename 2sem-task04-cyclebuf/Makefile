@@ -2,7 +2,6 @@ TARGET = cyclebuf
 
 CPP = g++
 CPPFLAGS = -O2 -Wall -Werror -Wextra -std=c++20
-
 SRC = $(wildcard *.cpp)
 OBJ = $(patsubst %.cpp, %.o, $(SRC))
 

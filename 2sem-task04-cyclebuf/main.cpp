@@ -4,6 +4,7 @@
 #include <iostream>
 #include <random>
 #include <string>
+#include <syncstream>
 #include <thread>
 
 #include "ringbuf.hpp"
@@ -26,8 +27,8 @@ struct Creator {
       while (!stoken.stop_requested()) {
         int randomInt = dist(gen);
         if (!q_.push(randomInt))
-          std::cout << std::format("publisher: [number: {}, size: {}]\n",
-                                   randomInt, q_.size());
+          std::osyncstream(std::cout) << std::format(
+              "publisher: [number: {}, size: {}]\n", randomInt, q_.size());
         std::this_thread::sleep_for(std::chrono::milliseconds(randomInt));
       }
       q_.stop();
@@ -40,8 +41,8 @@ struct Creator {
       while (!stoken.stop_requested()) {
         int timeSleep = dist(gen);
         if (!q_.pop(temp))
-          std::cout << std::format("subscriber: [number: {}, size: {}]\n", temp,
-                                   q_.size());
+          std::osyncstream(std::cout) << std::format(
+              "subscriber: [number: {}, size: {}]\n", temp, q_.size());
         std::this_thread::sleep_for(std::chrono::milliseconds(timeSleep));
       }
       q_.stop();

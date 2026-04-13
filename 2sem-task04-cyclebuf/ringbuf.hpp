@@ -13,7 +13,7 @@ class Queue {
   std::atomic_size_t size_;
   std::unique_ptr<T[]> buf_;
   size_t head_, tail_;
-  std::mutex mpub_, msub_;
+  mutable std::mutex mut_;
   mutable std::condition_variable pub_, sub_;
   mutable std::atomic_bool stopFlag_;
 
@@ -27,38 +27,40 @@ class Queue {
         stopFlag_{false} {}
 
   int push(const T& value) {
-    std::unique_lock<std::mutex> mlock(mpub_);
+    std::unique_lock<std::mutex> mlock(mut_);
 
-    pub_.wait(mlock, [&] { return size_ != capacity_ || stopFlag_; });
-    if (stopFlag_)
+    pub_.wait(mlock, [&] { return size_ != capacity_ || stopFlag_.load(); });
+    if (stopFlag_.load())
       return -1;
     buf_[head_] = value;
-    ++size_;
+    size_.fetch_add(1);
     head_ = (head_ + 1) % capacity_;
     sub_.notify_one();
     return 0;
   }
 
   int pop(T& value) {
-    std::unique_lock<std::mutex> mlock(msub_);
+    std::unique_lock<std::mutex> mlock(mut_);
 
-    sub_.wait(mlock, [&] { return size_ > 0 || stopFlag_; });
-    if (stopFlag_)
+    sub_.wait(mlock, [&] { return size_ > 0 || stopFlag_.load(); });
+    if (stopFlag_.load())
       return -1;
     value = std::move(buf_[tail_]);
-    --size_;
+    size_.fetch_sub(1);
     tail_ = (tail_ + 1) % capacity_;
     pub_.notify_one();
     return 0;
   }
 
   void stop() const noexcept {
-    stopFlag_ = true;
+    std::lock_guard<std::mutex> mlock(mut_);
+
+    stopFlag_.store(true);
     pub_.notify_all();
     sub_.notify_all();
   }
 
-  size_t size() const noexcept { return size_; }
+  size_t size() const noexcept { return size_.load(); }
 };
 
 }  // namespace ringbuf
