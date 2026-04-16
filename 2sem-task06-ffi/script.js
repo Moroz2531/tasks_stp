@@ -1,7 +1,7 @@
 const http = require('http');
 const ffi = require('ffi-napi');
 
-const myMath = ffi.Library('./instructions-c', {
+const myMath = ffi.Library('./instructions', {
     'add': ['int', ['int', 'int']],
     'mult': ['int', ['int', 'int']],
     'greet': ['void', ['string']]
