@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Визуализация маршрута - Плавная анимация</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .controls {
+            text-align: center;
+            margin-bottom: 30px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-reset {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #f8f9fa;
+            padding: 8px 20px;
+            border-radius: 50px;
+        }
+
+        .speed-control label {
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .speed-control input {
+            width: 100px;
+            cursor: pointer;
+        }
+
+        .speed-control span {
+            min-width: 60px;
+            color: #666;
+        }
+
+        .canvas-container {
+            background: #f5f5f5;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            cursor: crosshair;
+        }
+
+        .info-panel {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .info-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #667eea;
+            font-size: 1.2em;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .coordinates-list {
+            max-height: 200px;
+            overflow-y: auto;
+            background: white;
+            border-radius: 8px;
+            padding: 10px;
+            margin-top: 15px;
+        }
+
+        .coordinate-item {
+            padding: 5px;
+            font-family: monospace;
+            font-size: 0.9em;
+            border-bottom: 1px solid #eee;
+        }
+
+        .coordinate-item:last-child {
+            border-bottom: none;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-left: 10px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #fee;
+            color: #c33;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                padding: 20px;
+            }
+            
+            canvas {
+                width: 100%;
+                height: auto;
+            }
+            
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚗 Плавная визуализация маршрута</h1>
+            <p>Непрерывное движение с регулируемой скоростью</p>
+        </div>
+        
+        <div class="content">
+            <div class="controls">
+                <button class="btn" id="runBtn">
+                    🎯 Запустить маршрут
+                </button>
+                <button class="btn btn-reset" id="resetBtn" disabled>
+                    🔄 Сброс
+                </button>
+                <div class="speed-control">
+                    <label>⚡ Скорость:</label>
+                    <input type="range" id="speedSlider" min="0.5" max="5" step="0.1" value="1.5">
+                    <span id="speedValue">1.5x</span>
+                </div>
+            </div>
+            
+            <div class="canvas-container">
+                <canvas id="routeCanvas" width="800" height="600"></canvas>
+            </div>
+            
+            <div class="info-panel">
+                <div class="info-title">📊 Информация о маршруте</div>
+                <div class="stats">
+                    <div class="stat-card">
+                        <div class="stat-label">Всего точек</div>
+                        <div class="stat-value" id="totalPoints">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Общая дистанция</div>
+                        <div class="stat-value" id="totalDistance">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Прогресс</div>
+                        <div class="stat-value" id="progress">0%</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Статус</div>
+                        <div class="stat-value" id="status">Готов</div>
+                    </div>
+                </div>
+                
+                <div class="info-title" style="margin-top: 20px;">📍 Координаты точек маршрута</div>
+                <div class="coordinates-list" id="coordinatesList">
+                    <div style="text-align: center; color: #999;">Нажмите "Запустить маршрут"</div>
+                </div>
+            </div>
+            
+            <div class="error-message" id="errorMessage"></div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('routeCanvas');
+        const ctx = canvas.getContext('2d');
+        const runBtn = document.getElementById('runBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const speedSlider = document.getElementById('speedSlider');
+        const speedValue = document.getElementById('speedValue');
+        const totalPointsSpan = document.getElementById('totalPoints');
+        const totalDistanceSpan = document.getElementById('totalDistance');
+        const progressSpan = document.getElementById('progress');
+        const statusSpan = document.getElementById('status');
+        const coordinatesListDiv = document.getElementById('coordinatesList');
+        const errorMessageDiv = document.getElementById('errorMessage');
+        
+        let positions = [];
+        let scaledPositions = [];
+        let animationId = null;
+        let animationStartTime = 0;
+        let animationPaused = false;
+        let currentSegment = 0;
+        let segmentStartTime = 0;
+        let segmentProgress = 0;
+        let speed = 1.5;
+        let isAnimating = false;
+        
+        // Функция для отображения ошибок
+        function showError(message) {
+            errorMessageDiv.textContent = message;
+            errorMessageDiv.classList.add('show');
+            setTimeout(() => {
+                errorMessageDiv.classList.remove('show');
+            }, 5000);
+        }
+        
+        // Функция для вычисления расстояния между двумя точками
+        function calculateDistance(x1, y1, x2, y2) {
+            return Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
+        }
+        
+        // Функция для вычисления общей дистанции
+        function calculateTotalDistance(points) {
+            let total = 0;
+            for (let i = 1; i < points.length; i++) {
+                total += calculateDistance(points[i-1].x, points[i-1].y, points[i].x, points[i].y);
+            }
+            return total;
+        }
+        
+        // Функция для вычисления времени прохождения каждого сегмента
+        function calculateSegmentTimes(points, baseSpeed = 1) {
+            const times = [];
+            for (let i = 1; i < points.length; i++) {
+                const distance = calculateDistance(points[i-1].x, points[i-1].y, points[i].x, points[i].y);
+                // Время прохождения сегмента (базовое время 1 секунда на единицу расстояния)
+                const time = distance * 1000 / baseSpeed;
+                times.push(time);
+            }
+            return times;
+        }
+        
+        let segmentTimes = [];
+        
+        // Функция для отображения координат в списке
+        function displayCoordinates(points) {
+            if (!points || points.length === 0) {
+                coordinatesListDiv.innerHTML = '<div style="text-align: center; color: #999;">Нет данных</div>';
+                return;
+            }
+            
+            const html = points.map((point, index) => {
+                return `<div class="coordinate-item">
+                    Точка ${index + 1}: (${point.x.toFixed(6)}, ${point.y.toFixed(6)})
+                </div>`;
+            }).join('');
+            coordinatesListDiv.innerHTML = html;
+        }
+        
+        // Функция для отрисовки сетки
+        function drawGrid() {
+            ctx.save();
+            ctx.strokeStyle = '#e0e0e0';
+            ctx.lineWidth = 0.5;
+            
+            for (let x = 0; x <= canvas.width; x += 50) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            
+            for (let y = 0; y <= canvas.height; y += 50) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+            
+            ctx.restore();
+        }
+        
+        // Функция для масштабирования координат к размеру canvas
+        function updateScaledCoordinates() {
+            if (!positions || positions.length === 0) return;
+            
+            let minX = Math.min(...positions.map(p => p.x));
+            let maxX = Math.max(...positions.map(p => p.x));
+            let minY = Math.min(...positions.map(p => p.y));
+            let maxY = Math.max(...positions.map(p => p.y));
+            
+            const padding = 50;
+            const rangeX = maxX - minX;
+            const rangeY = maxY - minY;
+            
+            if (rangeX === 0 && rangeY === 0) {
+                scaledPositions = positions.map(p => ({ x: canvas.width/2, y: canvas.height/2 }));
+                return;
+            }
+            
+            const scaleX = (canvas.width - 2 * padding) / (rangeX || 1);
+            const scaleY = (canvas.height - 2 * padding) / (rangeY || 1);
+            const scale = Math.min(scaleX, scaleY);
+            
+            scaledPositions = positions.map(p => ({
+                x: padding + (p.x - minX) * scale,
+                y: canvas.height - padding - (p.y - minY) * scale
+            }));
+        }
+        
+        // Функция для получения текущей позиции на основе времени
+        function getCurrentPosition(progress01) {
+            if (!scaledPositions.length || progress01 >= 1) {
+                return scaledPositions[scaledPositions.length - 1];
+            }
+            
+            // Находим, в каком сегменте находимся
+            let accumulatedTime = 0;
+            for (let i = 0; i < segmentTimes.length; i++) {
+                const segmentTime = segmentTimes[i];
+                if (progress01 <= (accumulatedTime + segmentTime) / segmentTimes.reduce((a, b) => a + b, 0)) {
+                    const segmentProgress = (progress01 * segmentTimes.reduce((a, b) => a + b, 0) - accumulatedTime) / segmentTime;
+                    const start = scaledPositions[i];
+                    const end = scaledPositions[i + 1];
+                    return {
+                        x: start.x + (end.x - start.x) * segmentProgress,
+                        y: start.y + (end.y - start.y) * segmentProgress
+                    };
+                }
+                accumulatedTime += segmentTime;
+            }
+            
+            return scaledPositions[scaledPositions.length - 1];
+        }
+        
+        // Функция для отрисовки маршрута
+        function drawRoute(currentPos = null) {
+            if (!scaledPositions || scaledPositions.length === 0) {
+                ctx.fillStyle = 'white';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                drawGrid();
+                ctx.fillStyle = '#999';
+                ctx.font = '20px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('Нажмите "Запустить маршрут" для начала', canvas.width/2, canvas.height/2);
+                return;
+            }
+            
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            drawGrid();
+            
+            // Рисуем маршрут
+            ctx.beginPath();
+            ctx.strokeStyle = '#667eea';
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            
+            for (let i = 0; i < scaledPositions.length; i++) {
+                if (i === 0) {
+                    ctx.moveTo(scaledPositions[i].x, scaledPositions[i].y);
+                } else {
+                    ctx.lineTo(scaledPositions[i].x, scaledPositions[i].y);
+                }
+            }
+            ctx.stroke();
+            
+            // Рисуем точки маршрута
+            for (let i = 0; i < scaledPositions.length; i++) {
+                ctx.beginPath();
+                if (i === 0) {
+                    ctx.fillStyle = '#4caf50';
+                    ctx.arc(scaledPositions[i].x, scaledPositions[i].y, 8, 0, 2 * Math.PI);
+                } else if (i === scaledPositions.length - 1) {
+                    ctx.fillStyle = '#f44336';
+                    ctx.arc(scaledPositions[i].x, scaledPositions[i].y, 8, 0, 2 * Math.PI);
+                } else {
+                    ctx.fillStyle = '#667eea';
+                    ctx.arc(scaledPositions[i].x, scaledPositions[i].y, 5, 0, 2 * Math.PI);
+                }
+                ctx.fill();
+                ctx.strokeStyle = 'white';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+            
+            // Рисуем текущую позицию
+            if (currentPos) {
+                ctx.beginPath();
+                ctx.fillStyle = '#ff9800';
+                ctx.arc(currentPos.x, currentPos.y, 10, 0, 2 * Math.PI);
+                ctx.fill();
+                ctx.strokeStyle = 'white';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // Добавляем эффект свечения
+                ctx.beginPath();
+                ctx.fillStyle = 'rgba(255, 152, 0, 0.3)';
+                ctx.arc(currentPos.x, currentPos.y, 15, 0, 2 * Math.PI);
+                ctx.fill();
+            }
+            
+            // Легенда
+            ctx.font = '12px Arial';
+            ctx.fillStyle = '#333';
+            ctx.textAlign = 'left';
+            ctx.fillText('🟢 Старт', 10, 20);
+            ctx.fillText('🔵 Точки маршрута', 10, 40);
+            ctx.fillText('🔴 Финиш', 10, 60);
+            ctx.fillText('🟠 Текущая позиция', 10, 80);
+        }
+        
+        // Функция анимации
+        function animate(currentTime) {
+            if (!isAnimating || animationPaused) {
+                return;
+            }
+            
+            const elapsed = currentTime - animationStartTime;
+            const totalDuration = segmentTimes.reduce((a, b) => a + b, 0);
+            let progress = Math.min(elapsed / totalDuration, 1);
+            
+            // Обновляем прогресс
+            const progressPercent = Math.floor(progress * 100);
+            progressSpan.textContent = `${progressPercent}%`;
+            
+            if (progress >= 1) {
+                // Анимация завершена
+                const finalPos = scaledPositions[scaledPositions.length - 1];
+                drawRoute(finalPos);
+                statusSpan.textContent = 'Завершен';
+                isAnimating = false;
+                runBtn.disabled = false;
+                resetBtn.disabled = false;
+                animationId = null;
+                return;
+            }
+            
+            const currentPos = getCurrentPosition(progress);
+            drawRoute(currentPos);
+            
+            animationId = requestAnimationFrame(animate);
+        }
+        
+        // Запуск анимации
+        function startAnimation() {
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+            
+            if (!scaledPositions.length) {
+                updateScaledCoordinates();
+            }
+            
+            if (scaledPositions.length < 2) {
+                showError('Недостаточно точек для анимации');
+                return;
+            }
+            
+            // Пересчитываем время сегментов с текущей скоростью
+            segmentTimes = calculateSegmentTimes(positions, speed);
+            
+            isAnimating = true;
+            animationPaused = false;
+            animationStartTime = performance.now();
+            statusSpan.textContent = 'Выполняется';
+            
+            animationId = requestAnimationFrame(animate);
+        }
+        
+        // Сброс анимации
+        function resetAnimation() {
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+            
+            isAnimating = false;
+            animationPaused = false;
+            
+            // Рисуем начальную точку
+            if (scaledPositions.length > 0) {
+                drawRoute(scaledPositions[0]);
+            } else {
+                drawRoute();
+            }
+            
+            progressSpan.textContent = '0%';
+            statusSpan.textContent = 'Сброшен';
+            runBtn.disabled = false;
+            resetBtn.disabled = true;
+        }
+        
+        // Функция запуска маршрута
+        async function runRoute() {
+            runBtn.disabled = true;
+            
+            try {
+                const response = await fetch('/api/run-route');
+                const data = await response.json();
+                
+                if (data.success) {
+                    positions = data.positions;
+                    
+                    if (positions.length === 0) {
+                        showError('Маршрут не содержит точек');
+                        statusSpan.textContent = 'Ошибка';
+                        runBtn.disabled = false;
+                        runBtn.innerHTML = '🎯 Запустить маршрут';
+                        return;
+                    }
+                    
+                    const totalDistance = calculateTotalDistance(positions);
+                    
+                    totalPointsSpan.textContent = positions.length;
+                    totalDistanceSpan.textContent = totalDistance.toFixed(2);
+                    
+                    displayCoordinates(positions);
+                    
+                    // Масштабируем координаты
+                    updateScaledCoordinates();
+                    
+                    // Рассчитываем время сегментов
+                    segmentTimes = calculateSegmentTimes(positions, speed);
+                    
+                    // Сбрасываем предыдущую анимацию
+                    if (animationId) {
+                        cancelAnimationFrame(animationId);
+                    }
+                    
+                    // Запускаем новую анимацию
+                    startAnimation();
+                    resetBtn.disabled = false;
+                    
+                } else {
+                    showError(data.error || 'Произошла ошибка при выполнении маршрута');
+                    statusSpan.textContent = 'Ошибка';
+                    runBtn.disabled = false;
+                    runBtn.innerHTML = '🎯 Запустить маршрут';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Не удалось подключиться к серверу. Убедитесь, что сервер запущен.');
+                statusSpan.textContent = 'Ошибка';
+                runBtn.disabled = false;
+                runBtn.innerHTML = '🎯 Запустить маршрут';
+            }
+        }
+        
+        // Обработчик изменения скорости
+        speedSlider.addEventListener('input', (e) => {
+            speed = parseFloat(e.target.value);
+            speedValue.textContent = `${speed.toFixed(1)}x`;
+            
+            // Если анимация активна, перезапускаем её с новой скоростью
+            if (isAnimating) {
+                const wasAnimating = isAnimating;
+                if (animationId) {
+                    cancelAnimationFrame(animationId);
+                }
+                if (wasAnimating) {
+                    startAnimation();
+                }
+            }
+        });
+        
+        // Обработчики кнопок
+        runBtn.addEventListener('click', runRoute);
+        resetBtn.addEventListener('click', resetAnimation);
+        
+        // Инициализация
+        drawRoute();
+        
+        // Обработка изменения размера окна
+        window.addEventListener('resize', () => {
+            if (positions.length > 0) {
+                updateScaledCoordinates();
+                if (isAnimating) {
+                    const wasAnimating = isAnimating;
+                    if (animationId) {
+                        cancelAnimationFrame(animationId);
+                    }
+                    if (wasAnimating) {
+                        startAnimation();
+                    }
+                } else {
+                    drawRoute();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
