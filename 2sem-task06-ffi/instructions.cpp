@@ -22,7 +22,7 @@ Ringroad::Ringroad(int leaveSrc, int numSrc)
 }
 
 void Ringroad::exec(UserData& ud) const noexcept {
-  ud.deg_ = (ud.deg_ + leaveSrc_ * (360 / numSrc_)) % 360;
+  ud.deg_ = (180 + ud.deg_ + leaveSrc_ * (360 / numSrc_)) % 360;
 }
 
 void Forward::exec(UserData& ud) const noexcept {
