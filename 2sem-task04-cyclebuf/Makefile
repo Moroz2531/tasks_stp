@@ -1,16 +1,15 @@
 TARGET = cyclebuf
 
 CPP = g++
-CPPFLAGS = -Wall -Werror -Wextra -std=c++20 -O2
-LIBS = -lgtest -lgmock
-
+CPPFLAGS = -O2 -Wall -Werror -Wextra -std=c++20
 SRC = $(wildcard *.cpp)
 OBJ = $(patsubst %.cpp, %.o, $(SRC))
 
-all :
+all : $(TARGET)
 
 $(TARGET) : $(OBJ)
 	$(CPP) $(CPPFLAGS) $^ -o $@ $(LIBS)
+	strip $(TARGET)
 
 %.o : %.c
 	$(CPP) $(CPPFLAGS) -c $^ -o $@ $(LIBS)
