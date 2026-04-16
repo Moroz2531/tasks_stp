@@ -6,18 +6,15 @@ const ref = require('ref-napi');
 const app = express();
 const PORT = 3000;
 
-// Middleware
 app.use(express.json());
 app.use(express.static('public'));
 
-// Для непрозрачных структур используем void* 
 const RoutePtr = ref.refType(ref.types.void);
 const PointPtr = ref.refType(ref.types.void);
 const InstructionPtr = ref.refType(ref.types.void);
 const DataPtr = ref.refType(ref.types.void);
 
-// Загрузка библиотеки
-const lib = ffi.Library('./instructions', {  // укажите путь к вашей библиотеке
+const lib = ffi.Library('./instructions', {  
     'route_new': [RoutePtr, []],
     'route_new_set': [RoutePtr, [PointPtr]],
     'route_delete': ['void', [RoutePtr]],
@@ -47,7 +44,6 @@ const lib = ffi.Library('./instructions', {  // укажите путь к ва�
     'point_get_y': ['double', [PointPtr]]
 });
 
-// API endpoint для запуска маршрута
 app.get('/api/run-route', (req, res) => {
     try {
         const point = lib.point_new();
