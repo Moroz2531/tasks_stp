@@ -6,6 +6,8 @@ task03-associative-containers/dictionary_sort
 2sem-task06-ffi/*
 !2sem-task06-ffi/*.cpp
 !2sem-task06-ffi/*.hpp
+!2sem-task06-ffi/*.h
 !2sem-task06-ffi/Makefile
-!2sem-task06-ffi/script.js
+!2sem-task06-ffi/*.js
+!2sem-task06-ffi/public
 !2sem-task06-ffi/index.html
