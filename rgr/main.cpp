@@ -1,111 +1,281 @@
-#include <forward_list>
-#include <functional>
-#include <iostream>
-#include <memory>
-#include <optional>
-#include <set>
+#include <gtest/gtest.h>
 #include <string>
-#include <unordered_map>
-
 #include "hashmap.hpp"
 
-template <typename T,
-          typename Hash = std::hash<T>,
-          typename Deleter = std::default_delete<T>>
-class Test : private Hash, private Deleter {
-  T buf_;
+using namespace containers;
 
- public:
-  Test(T other) : buf_{other} {}
+class HashMapTest : public ::testing::Test {
+ protected:
+  void SetUp() override {
+    // Инициализация перед каждым тестом
+  }
 
-  size_t hash() { return this->Hash::operator()(buf_); }
+  void TearDown() override {
+    // Очистка после каждого теста
+  }
 };
 
-struct hello {
-  std::pair<size_t, int> pair;
-  size_t hash;
+// Тест 1: Конструктор по умолчанию
+TEST_F(HashMapTest, DefaultConstructor) {
+  HashMap<int, std::string> map;
+  EXPECT_TRUE(map.empty());
+  EXPECT_EQ(map.begin(), map.end());
+}
+
+// Тест 2: Оператор [] для вставки и доступа
+TEST_F(HashMapTest, BracketOperator) {
+  HashMap<std::string, int> map;
+
+  map["one"] = 1;
+  map["two"] = 2;
+  map["three"] = 3;
+
+  EXPECT_EQ(map["one"], 1);
+  EXPECT_EQ(map["two"], 2);
+  EXPECT_EQ(map["three"], 3);
+  EXPECT_FALSE(map.empty());
+}
+
+// Тест 3: Оператор [] для изменения значения
+TEST_F(HashMapTest, BracketOperatorUpdate) {
+  HashMap<std::string, int> map;
+  map["key"] = 100;
+  EXPECT_EQ(map["key"], 100);
+
+  map["key"] = 200;
+  EXPECT_EQ(map["key"], 200);
+}
+
+// Тест 4: Метод at() с корректным ключом
+TEST_F(HashMapTest, AtWithValidKey) {
+  HashMap<std::string, double> map;
+  map["pi"] = 3.14159;
+  map["e"] = 2.71828;
+
+  EXPECT_DOUBLE_EQ(map.at("pi"), 3.14159);
+  EXPECT_DOUBLE_EQ(map.at("e"), 2.71828);
+}
+
+// Тест 5: Метод at() с некорректным ключом (должен бросить исключение)
+TEST_F(HashMapTest, AtWithInvalidKey) {
+  HashMap<std::string, int> map;
+  map["exists"] = 42;
+
+  EXPECT_THROW(map.at("not_exists"), std::out_of_range);
+}
+
+// Тест 6: Метод contains()
+TEST_F(HashMapTest, ContainsMethod) {
+  HashMap<int, std::string> map;
+  map[1] = "one";
+  map[2] = "two";
+
+  EXPECT_TRUE(map.contains(1));
+  EXPECT_TRUE(map.contains(2));
+  EXPECT_FALSE(map.contains(3));
+}
+
+// Тест 7: Метод empty()
+TEST_F(HashMapTest, EmptyMethod) {
+  HashMap<int, int> map;
+  EXPECT_TRUE(map.empty());
+
+  map[1] = 100;
+  EXPECT_FALSE(map.empty());
+}
+
+// Тест 8: Метод insert()
+TEST_F(HashMapTest, InsertMethod) {
+  HashMap<std::string, std::string> map;
+  map.insert("name", "John");
+  map.insert("city", "New York");
+
+  EXPECT_EQ(map["name"], "John");
+  EXPECT_EQ(map["city"], "New York");
+}
+
+// Тест 9: Метод insert_or_assign()
+TEST_F(HashMapTest, InsertOrAssignMethod) {
+  HashMap<int, std::string> map;
+
+  map.insert_or_assign(1, "first");
+  EXPECT_EQ(map[1], "first");
+
+  map.insert_or_assign(1, "updated");
+  EXPECT_EQ(map[1], "updated");
+}
+
+// Тест 10: Метод find() - ключ найден
+TEST_F(HashMapTest, FindKeyExists) {
+  HashMap<std::string, int> map;
+  map["apple"] = 10;
+  map["banana"] = 20;
+
+  auto it = map.find("apple");
+  EXPECT_NE(it, map.end());
+  EXPECT_EQ(it->first,
+            "apple");  // предполагая, что итератор имеет first/second
+  EXPECT_EQ(it->second, 10);
+}
+
+// Тест 11: Метод find() - ключ не найден
+TEST_F(HashMapTest, FindKeyNotExists) {
+  HashMap<std::string, int> map;
+  map["apple"] = 10;
+
+  auto it = map.find("orange");
+  EXPECT_EQ(it, map.end());
+}
+
+// Тест 12: Итератор begin() и end()
+TEST_F(HashMapTest, IteratorBeginEnd) {
+  HashMap<int, std::string> map;
+  map[1] = "one";
+  map[2] = "two";
+  map[3] = "three";
+
+  int count = 0;
+  for (auto it = map.begin(); it != map.end(); ++it) {
+    count++;
+  }
+  EXPECT_EQ(count, 3);
+}
+
+// Тест 14: Метод erase() диапазоном
+TEST_F(HashMapTest, EraseRange) {
+  HashMap<int, std::string> map;
+  map[1] = "one";
+  map[2] = "two";
+  map[3] = "three";
+  map[4] = "four";
+
+  auto first = map.find(4);
+  auto last = map.find(2);
+
+  map.erase(first, last);
+
+  EXPECT_FALSE(map.contains(4));
+  EXPECT_FALSE(map.contains(3));
+  EXPECT_TRUE(map.contains(2));
+  EXPECT_TRUE(map.contains(1));
+}
+
+// Тест 15: Копирующий конструктор
+TEST_F(HashMapTest, CopyConstructor) {
+  HashMap<std::string, int> original;
+  original["a"] = 1;
+  original["b"] = 2;
+  original["c"] = 3;
+
+  HashMap<std::string, int> copy(original);
+
+  EXPECT_EQ(copy["a"], 1);
+  EXPECT_EQ(copy["b"], 2);
+  EXPECT_EQ(copy["c"], 3);
+
+  // Изменение копии не должно влиять на оригинал
+  copy["a"] = 100;
+  EXPECT_EQ(original["a"], 1);
+}
+
+// Тест 16: Перемещающий конструктор
+TEST_F(HashMapTest, MoveConstructor) {
+  HashMap<std::string, int> original;
+  original["x"] = 10;
+  original["y"] = 20;
+
+  HashMap<std::string, int> moved(std::move(original));
+
+  EXPECT_EQ(moved["x"], 10);
+  EXPECT_EQ(moved["y"], 20);
+}
+
+// Тест 17: Оператор присваивания копированием
+TEST_F(HashMapTest, CopyAssignment) {
+  HashMap<int, double> map1;
+  map1[1] = 1.1;
+  map1[2] = 2.2;
+
+  HashMap<int, double> map2;
+  map2 = map1;
+
+  EXPECT_DOUBLE_EQ(map2[1], 1.1);
+  EXPECT_DOUBLE_EQ(map2[2], 2.2);
+}
+
+// Тест 18: Оператор присваивания перемещением
+TEST_F(HashMapTest, MoveAssignment) {
+  HashMap<int, std::string> map1;
+  map1[1] = "one";
+  map1[2] = "two";
+
+  HashMap<int, std::string> map2;
+  map2 = std::move(map1);
+
+  EXPECT_EQ(map2[1], "one");
+  EXPECT_EQ(map2[2], "two");
+}
+
+// Тест 19: Работа с пользовательским хэшем
+struct CustomHash {
+  size_t operator()(const std::string& key) const { return key.length(); }
 };
 
-int main() {
-  containers::HashMap<size_t, int> map;
+TEST_F(HashMapTest, CustomHashFunction) {
+  HashMap<std::string, int, CustomHash> map;
+  map["a"] = 1;
+  map["ab"] = 2;
+  map["abc"] = 3;
 
-  std::cout << map.empty() << ' ' << (map.begin() == map.end()) << ' '
-            << map.empty() << '\n';
+  EXPECT_EQ(map["a"], 1);
+  EXPECT_EQ(map["ab"], 2);
+  EXPECT_EQ(map["abc"], 3);
+}
 
-  map[5] = 10;
-  map[6] = 2;
-  std::cout << &map[5] << ' ' << &map[6] << '\n';
-  map[6] = 3;
+// Тест 20: Работа с разными типами ключей
+TEST_F(HashMapTest, DifferentKeyTypes) {
+  HashMap<int, std::string> int_map;
+  int_map[100] = "hundred";
+  EXPECT_EQ(int_map[100], "hundred");
 
-  auto it10 = map.find(6);
-  it10->second = 5;
+  HashMap<double, int> double_map;
+  double_map[3.14] = 314;
+  EXPECT_EQ(double_map[3.14], 314);
 
-  auto it3 = map.begin();
-  std::cout << it3->first << ' ' << it3->second << '\n';
+  HashMap<char, bool> char_map;
+  char_map['Y'] = true;
+  EXPECT_TRUE(char_map['Y']);
+}
 
-  std::cout << &map[6] << ' ' << map[6] << '\n';
+// Тест 21: Большое количество элементов
+TEST_F(HashMapTest, LargeNumberOfElements) {
+  HashMap<int, int> map;
 
-  for (auto& i : map) {
-    std::cout << i.first << ' ' << i.second << '\n';
-    i.second = 1000;
+  for (int i = 0; i < 1000; ++i) {
+    map[i] = i * i;
   }
-  std::cout << '\n';
 
-  for (auto i : map) {
-    std::cout << i.first << ' ' << i.second << '\n';
+  for (int i = 0; i < 1000; ++i) {
+    EXPECT_EQ(map[i], i * i);
   }
-  std::cout << '\n';
 
-  containers::List<size_t> testing;
+  map.erase(++map.begin(), map.end());
 
-  testing.push_front(1);
-  auto it = testing.push_front(2);
-  testing.push_front(3);
+  EXPECT_EQ(map.find(999), map.begin());
+  EXPECT_FALSE(map.empty());
+}
 
-  std::cout << "first\n";
-  for (auto i : testing) {
-    std::cout << i << ' ';
-  }
-  std::cout << '\n';
+// Тест 22: Использование r-value reference в operator[]
+TEST_F(HashMapTest, RValueReferenceInBracket) {
+  HashMap<std::string, int> map;
 
-  testing.erase_after(it);
+  std::string key = "temporary";
+  map[std::move(key)] = 42;
 
-  std::cout << "second\n";
-  for (auto i : testing) {
-    std::cout << i << ' ';
-  }
-  std::cout << '\n';
+  EXPECT_EQ(map["temporary"], 42);
+}
 
-  std::string s{"hello, world!"};
-
-  size_t size = std::hash<std::string>{}(s);
-
-  Test<std::string> test("hello, world!");
-
-  std::cout << test.hash() % 120 << '\n';
-
-  std::optional<int> op;
-
-  std::unordered_map<size_t, std::string> s2;
-
-  std::pair<size_t, int>* teset{new std::pair<size_t, int>(2, 1)};
-  std::pair<size_t, int>* teset2{new std::pair<size_t, int>(*teset)};
-
-  teset2->first = 7;
-  teset2->second = 5;
-
-  std::cout << teset->first << ' ' << teset->second << ' ' << teset2->first
-            << ' ' << teset2->second << '\n';
-
-  delete teset;
-  delete teset2;
-
-  std::cout << size % 120 << '\n';
-  std::cout << sizeof(std::unordered_map<int, int>) << '\n';
-
-  std::cout << sizeof(std::pair<size_t, int>) << '\n';
-  std::cout << sizeof(std::unordered_multimap<std::string, size_t>::iterator)
-            << '\n';
-  std::cout << sizeof(std::set<size_t>::iterator) << '\n';
-  return 0;
+int main(int argc, char** argv) {
+  ::testing::InitGoogleTest(&argc, argv);
+  return RUN_ALL_TESTS();
 }
