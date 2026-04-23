@@ -12,6 +12,10 @@ template <typename T>
 struct ControlBlock {
   std::size_t useCount;
   T obj;
+
+  template <typename... Args>
+  ControlBlock(Args&&... args)
+      : useCount(1), obj{std::forward<Args>(args)...} {}
 };
 
 template <typename T, typename Deleter = DefaultDeleter<T>>
@@ -106,7 +110,7 @@ class SharedPtr : private Deleter {
 
 template <typename T, typename... Args>
 SharedPtr<T> make_shared(Args&&... args) {
-  return SharedPtr<T>(new ControlBlock<T>(1, T(std::forward<Args>(args)...)));
+  return SharedPtr<T>(new ControlBlock<T>(std::forward<Args>(args)...));
 }
 
 }  // namespace containers

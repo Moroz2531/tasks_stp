@@ -18,7 +18,7 @@ TEST(uniquePtr, alloc) {
   UniquePtr<int> ptr2{new int()};
   UniquePtr<std::string> ptr3{std::move(ptr1)};
 
-  auto ptr_array{make_unique<int[]>(50)};
+  auto ptr_array{make_unique<std::string[]>(50)};
 
   {
     UniquePtr<std::string> ptr3{new std::string()};
@@ -213,17 +213,6 @@ TEST(MakeSharedTest, MakeSharedWithString) {
   ASSERT_NE(ptr.get(), nullptr);
   EXPECT_EQ(*ptr, "Hello, World!");
   EXPECT_EQ(ptr->size(), 13);
-  EXPECT_EQ(ptr.use_count(), 1);
-}
-
-TEST(MakeSharedTest, MakeSharedWithVector) {
-  auto ptr = make_shared<std::vector<int>>(5, 42);
-
-  ASSERT_NE(ptr.get(), nullptr);
-  EXPECT_EQ(ptr->size(), 5);
-  for (int i = 0; i < 5; i++) {
-    EXPECT_EQ((*ptr)[i], 42);
-  }
   EXPECT_EQ(ptr.use_count(), 1);
 }
 

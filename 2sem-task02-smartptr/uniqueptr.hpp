@@ -71,12 +71,7 @@ class UniquePtr<T[], Deleter> : private Deleter {
   }
 
   T& operator[](size_t index) { return ptr_[index]; }
-
-  T& operator*() { return *ptr_; }
-  const T& operator*() const { return *ptr_; }
-
-  T* operator->() { return ptr_; }
-  const T* operator->() const { return ptr_; }
+  const T& operator[](size_t index) const { return ptr_[index]; }
 
   T* get() { return ptr_; }
   const T* get() const { return ptr_; }
@@ -91,11 +86,18 @@ class UniquePtr<T[], Deleter> : private Deleter {
 };
 
 template <typename T, typename... Args>
-UniquePtr<T> make_unique(Args&&... args) {
+std::enable_if_t<!std::is_array_v<T>, UniquePtr<T>> make_unique(
+    Args&&... args) {
   return UniquePtr<T>(new T(std::forward<Args>(args)...));
 }
 
 template <typename T>
-UniquePtr<T[]> make_unique(std::size_t size) {
-  return UniquePtr<T[]>(new T[size]);
+std::enable_if_t<std::is_unbounded_array_v<T>, UniquePtr<T>> make_unique(
+    std::size_t size) {
+  using ElementType = std::remove_extent_t<T>;
+  return UniquePtr<T>(new ElementType[size]());
 }
+
+/*template <typename T, typename... Args>
+std::enable_if_t<std::is_bounded_array_v<T>, UniquePtr<T>> make_unique(
+    Args&&...) = delete;*/
