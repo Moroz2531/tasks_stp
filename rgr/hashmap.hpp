@@ -52,7 +52,42 @@ class HashTableIterator {
   auto operator<=>(const HashTableIterator& it) const = default;
 
  private:
-  ListIterator<HashTableNodeData<Key, Value>> it_;
+  list_iterator it_;
+};
+
+template <typename Key, typename Value>
+class HashTableIterator<const Key, const Value> {
+ public:
+  using list_iterator =
+      typename List<HashTableNodeData<Key, Value>>::const_iterator;
+
+  HashTableIterator(const list_iterator it) : it_{it} {}
+
+ public:
+  using iterator_category = std::forward_iterator_tag;
+  using value_type = const HashTableNodeData<Key, Value>;
+  using difference_type = ptrdiff_t;
+  using pointer = const HashTableNodeData<Key, Value>*;
+  using reference = const HashTableNodeData<Key, Value>&;
+
+  reference operator*() const { return *it_; }
+  pointer operator->() const { return &*it_; }
+
+  HashTableIterator& operator++() {
+    ++it_;
+    return *this;
+  }
+
+  HashTableIterator operator++(int) {
+    HashTableIterator temp{*this};
+    ++it_;
+    return temp;
+  }
+
+  auto operator<=>(const HashTableIterator& it) const = default;
+
+ private:
+  const list_iterator it_;
 };
 
 template <typename Key, typename Value, typename Hash>
@@ -63,8 +98,7 @@ class HashTable : private Hash {
         t_{make_unique<HashTableIndexNode<Key, Value>[]>(capacity_)} {}
 
   HashTable(const HashTable& other)
-      : size_{other.size_},
-        capacity_{other.capacity_},
+      : capacity_{other.capacity_},
         t_{make_unique<HashTableIndexNode<Key, Value>[]>(capacity_)} {
     for (auto it : other.n_)
       insert(it.pkv.first, it.pkv.second);
@@ -85,27 +119,35 @@ class HashTable : private Hash {
 
  public:
   using iterator = HashTableIterator<Key, Value>;
+  using const_iterator = HashTableIterator<const Key, const Value>;
 
-  Value& operator[](Key&& k) {
-    auto it = find(k);
+  template <typename K>
+  Value& operator[](K&& k) {
+    auto key = std::forward<K>(k);
+    auto it = find(key);
     if (it != end())
       return it->pkv.second;
-    insert(k, 0, false);
-    return find(k)->pkv.second;
+    insert(key, Value{}, false);
+    return find(key)->pkv.second;
   }
 
   Value& at(const Key& k) {
     iterator it = find(k);
     if (it == end())
       throw std::out_of_range("Incorrect key");
-    return it.pkv.second;
+    return it->pkv.second;
   }
 
   iterator begin() { return iterator(n_.begin()); }
+  const_iterator begin() const { return const_iterator(n_.cbegin()); }
+  const_iterator cbegin() const { return const_iterator(n_.cbegin()); }
+
   iterator end() { return iterator(n_.end()); }
+  const_iterator end() const { return const_iterator(n_.cend()); }
+  const_iterator cend() const { return const_iterator(n_.cend()); }
 
   void insert(const Key& k, const Value& val, bool assign = false) {
-    if (capacity_ == size_)
+    if (capacity_ == size())
       realloc();
 
     size_t h = hash(k);
@@ -135,10 +177,9 @@ class HashTable : private Hash {
     t_[wrIndex].it = n_.push_front(
         HashTableNodeData<Key, Value>(std::pair<Key, Value>{k, val}, h));
     t_[wrIndex].st = State::Busy;
-    ++size_;
   }
 
-  size_t size() const noexcept { return size_; }
+  size_t size() const noexcept { return n_.size(); }
   size_t capacity() const noexcept { return capacity_; }
 
   iterator erase(iterator first, iterator last) noexcept {
@@ -148,17 +189,21 @@ class HashTable : private Hash {
       return index;
     };
 
-    for (; first != last; ++first) {
-      size_t curIndex = find_node_in_table(first.hash % capacity_, first);
+    while (first != last) {
+      size_t curIndex = find_node_in_table(first->hash % capacity_, first);
 
       auto nFirst = first;
       ++nFirst;
-      size_t curNextIndex = find_node_in_table(nFirst.hash % capacity_, nFirst);
 
+      if (nFirst != end()) {
+        size_t curNextIndex =
+            find_node_in_table(nFirst->hash % capacity_, nFirst);
+
+        t_[curNextIndex].it = t_[curIndex].it;
+      }
       n_.erase_after(t_[curIndex].it);
-      t_[curNextIndex].it = t_[curIndex].it;
       t_[curIndex].st = State::Delete;
-      --size_;
+      first = nFirst;
     }
     return last;
   }
@@ -172,32 +217,36 @@ class HashTable : private Hash {
       auto it = t_[curIndex].it;
       ++it;
       if (t_[curIndex].st != State::Delete && it->pkv.first == k)
-        return iterator(t_[curIndex].it);
+        return iterator(it);
     }
     return end();
   }
 
-  bool contains(const Key& k) const noexcept { return find(k) != end(); }
+  bool contains(const Key& k) noexcept { return find(k) != end(); }
 
  private:
   size_t hash(const Key& k) const { return Hash::operator()(k); }
 
   void realloc() {
     auto find_free_node = [](const HashTable& ht, size_t index) {
-      while (ht.t_[index].st != State::Busy)
+      while (ht.t_[index].st == State::Busy)
         index = (index + 1) % ht.capacity_;
       return index;
     };
 
     auto find_node = [&](size_t index, const Key& k) {
-      while (t_[index].it->pkv.first != k)
+      while (1) {
+        auto it = t_[index].it;
+        ++it;
+        if (it->pkv.first == k)
+          break;
         index = (index + 1) % capacity_;
+      }
       return index;
     };
 
     size_t curCapacity = capacity_ * 2;
     HashTable temp{curCapacity};
-    temp.size_ = size_;
 
     for (auto it : n_) {
       size_t freeNodeIndex = find_free_node(temp, it.hash % curCapacity);
@@ -209,14 +258,13 @@ class HashTable : private Hash {
   }
 
   void swap(HashTable& rhs) noexcept {
-    std::swap(size_, rhs.size_);
     std::swap(capacity_, rhs.capacity_);
     std::swap(t_, rhs.t_);
     std::swap(n_, rhs.n_);
   }
 
  private:
-  size_t size_{}, capacity_{};
+  size_t capacity_{};
   UniquePtr<HashTableIndexNode<Key, Value>[]> t_;
   List<HashTableNodeData<Key, Value>> n_;
 };
@@ -250,8 +298,10 @@ class HashMapIterator {
 
   auto operator<=>(const HashMapIterator& it) const = default;
 
+  operator ht_iterator() noexcept { return it_; }
+
  private:
-  HashTableIterator<Key, Value> it_;
+  ht_iterator it_;
 };
 
 template <typename Key, typename Value, typename Hash = std::hash<Key>>
@@ -268,9 +318,14 @@ class HashMap {
  public:
   using iterator = HashMapIterator<Key, Value, Hash>;
 
-  Value& operator[](Key&& key) { return ht_[std::forward<Key>(key)]; }
-  const Value& operator[](Key&& key) const {
-    return ht_[std::forward<Key>(key)];
+  template <typename K>
+  Value& operator[](K&& key) {
+    return ht_[std::forward<K>(key)];
+  }
+
+  template <typename K>
+  const Value& operator[](K&& key) const {
+    return ht_[std::forward<K>(std::forward<K>(key))];
   }
 
   iterator begin() { return iterator(ht_.begin()); }
@@ -292,7 +347,7 @@ class HashMap {
 
   iterator find(const Key& key) noexcept { return iterator(ht_.find(key)); }
 
-  bool contains(const Key& key) const noexcept { return ht_.contains(key); }
+  bool contains(const Key& key) noexcept { return ht_.contains(key); }
 
  private:
   HashTable<Key, Value, Hash> ht_;

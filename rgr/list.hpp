@@ -33,7 +33,7 @@ class ListIterator {
   pointer operator->() { return &n_->val; }
 
   ListIterator& operator++() {
-    n_ = n_->next.operator->();
+    n_ = n_->next.get();
     return *this;
   }
 
@@ -45,7 +45,39 @@ class ListIterator {
 
   auto operator<=>(const ListIterator& it) const = default;
 
-  ListNode<T>* node() noexcept { return n_; }
+  operator ListNode<T>*() noexcept { return n_; }
+};
+
+template <typename T>
+class ListIterator<const T> {
+  const ListNode<T>* n_;
+
+ public:
+  using iterator_category = std::forward_iterator_tag;
+  using value_type = const T;
+  using difference_type = ptrdiff_t;
+  using pointer = const T*;
+  using reference = const T&;
+
+  ListIterator(const ListNode<T>* n = nullptr) : n_{n} {}
+
+  reference operator*() const { return n_->val; }
+  pointer operator->() const { return &n_->val; }
+
+  ListIterator& operator++() {
+    n_ = n_->next.get();
+    return *this;
+  }
+
+  ListIterator operator++(int) {
+    ListIterator temp{*this};
+    ++(*this);
+    return temp;
+  }
+
+  auto operator<=>(const ListIterator& it) const = default;
+
+  operator ListNode<T>*() noexcept { return n_; }
 };
 
 /* однонаправленный список */
@@ -53,6 +85,7 @@ template <typename T>
 class List {
  public:
   using iterator = ListIterator<T>;
+  using const_iterator = ListIterator<const T>;
 
   List() = default;
   List(const List& other) : size_{other.size_} {
@@ -86,9 +119,18 @@ class List {
 
  public:
   iterator begin() {
-    return iterator(front_ != nullptr ? front_->next.operator->() : nullptr);
+    return iterator(front_ != nullptr ? front_->next.get() : nullptr);
   }
+  const_iterator begin() const {
+    return const_iterator(front_ != nullptr ? front_->next.get() : nullptr);
+  }
+  const_iterator cbegin() const {
+    return const_iterator(front_ != nullptr ? front_->next.get() : nullptr);
+  }
+
   iterator end() { return iterator(nullptr); }
+  const_iterator end() const { return const_iterator(nullptr); }
+  const_iterator cend() const { return const_iterator(nullptr); }
 
   iterator push_front(const T& val) {
     auto node = make_shared<ListNode<T>>();
@@ -113,10 +155,8 @@ class List {
   }
 
   void erase_after(iterator pos) noexcept {
-    if (pos == end())
-      return;
-    ListNode<T>* cur = pos.node();
-    ListNode<T>* next = cur->next.operator->();
+    ListNode<T>* cur = pos;
+    ListNode<T>* next = cur->next.get();
     cur->next = next->next;
     --size_;
   }
