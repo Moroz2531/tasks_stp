@@ -7,7 +7,7 @@ LIBS = -lgtest
 SRC = $(wildcard *.cpp)
 OBJ = $(patsubst %.cpp, %.o, $(SRC))
 
-all : $(TARGET) run
+all : $(TARGET) run clean
 
 $(TARGET) : $(OBJ)
 	$(CPP) $(CPPFLAGS) $^ -o $@ $(LIBS)
@@ -17,7 +17,7 @@ $(TARGET) : $(OBJ)
 	$(CPP) $(CPPFLAGS) -c $^ -o $@ $(LIBS)
 
 run: $(TARGET)
-	valgrind ./$(TARGET)
+	valgrind --leak-check=full ./$(TARGET)
 
 clean:
 	rm -rf *.o $(TARGET)
