@@ -1,16 +1,17 @@
 TARGET = hashmap
 
 CPP = g++
-CPPFLAGS = -g  -Wall -Werror -Wextra -std=c++20 -I ../2sem-task02-smartptr
+CPPFLAGS = -O2 -Wall -Werror -Wextra -std=c++20 -I ../2sem-task02-smartptr
 LIBS = -lgtest
 
 SRC = $(wildcard *.cpp)
 OBJ = $(patsubst %.cpp, %.o, $(SRC))
 
-all : $(TARGET)
+all : $(TARGET) run
 
 $(TARGET) : $(OBJ)
 	$(CPP) $(CPPFLAGS) $^ -o $@ $(LIBS)
+	strip $(TARGET)
 
 %.o : %.c
 	$(CPP) $(CPPFLAGS) -c $^ -o $@ $(LIBS)
