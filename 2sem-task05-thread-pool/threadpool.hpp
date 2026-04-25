@@ -25,7 +25,7 @@ class ThreadPool {
     using return_type = typename std::invoke_result_t<F, Args...>;
 
     auto task = std::make_shared<std::packaged_task<return_type()>>(
-        std::bind(std::forward<F>(f), std::forward<Args>(args)...));
+        std::bind(f, std::forward<Args>(args)...));
     qtasks_.push([task]() { (*task)(); });
     return task->get_future();
   }
